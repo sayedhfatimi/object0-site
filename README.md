@@ -6,7 +6,7 @@ Hugo **v0.171.0** (extended) lives in `.bin/` (not committed), installed by `scr
 
 This site mirrors [convex-objects-site](https://github.com/sayedhfatimi/convex-objects-site) at `6830e92`, renamed for object0, without its API reference layout; a fix there ports here by hand.
 
-Until object0 has a release with these docs (`v2.0.0`), production stays inert: `resolve-version.sh` exits 3 ("no docs release yet"), CI builds object0 `main` instead, and `deploy.yml` deploys nothing. Once `v2.0.0` is GitHub's latest release, CI builds its tag by itself; `deploy.yml` deploys it on its next push to `master` or manual run (scheduled runs deploy only once `AUTO_DEPLOY` is `true`, after cutover). The first deploy creates the Worker, so `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` must be set before it runs.
+Until object0 has a release with these docs (`v2.0.0`), production stays inert: `resolve-version.sh` exits 3 ("no docs release yet"), CI builds object0 `main` instead, and `deploy.yml` deploys nothing. Once `v2.0.0` is GitHub's latest release, CI builds its tag by itself; `deploy.yml` deploys it on its next push to `master` or manual run (scheduled runs deploy only once `AUTO_DEPLOY` is `true`, after cutover). The first deploy creates the Worker, so the `production` environment with `CLOUDFLARE_API_TOKEN`, and the variable `CLOUDFLARE_ACCOUNT_ID`, must be set up before it runs (see "Repository settings").
 
 | Path | What it does |
 |---|---|
@@ -55,7 +55,7 @@ Until object0 has a release with these docs (`v2.0.0`), production stays inert: 
 
 Set by the owner in the GitHub repository's settings; nothing here creates them.
 
-- **Environment `production`**, with deployment branches limited to `master`, holding the secret `CLOUDFLARE_API_TOKEN`. There is no repository-level copy of the token. Every job that reads it runs in this environment (`deploy.yml`'s deploy job, `preview.yml`'s job; `scripts/deploy-switch.test.ts` fails if one doesn't), so a workflow run from any other branch can't read it, whatever that branch's workflow files say. Create it before the first run that uses it: GitHub creates a missing environment on first use, with no branch rule and no secret.
+- **Environment `production`**, with deployment branches limited to `master`, holding the secret `CLOUDFLARE_API_TOKEN`, and no repository-level copy of the token (a job in an environment still reads repository-level secrets, so a copy there would undo the rule). Every job that reads the token runs in this environment (`deploy.yml`'s deploy job, `preview.yml`'s job; `scripts/deploy-switch.test.ts` scans every workflow file and fails if one doesn't), so a workflow run from any other branch can't read it, whatever that branch's workflow files say. Environment names are case-insensitive: the repository already has a `Production` environment that Vercel's GitHub integration created, with no branch rule and no secret, and `production` is that one, so configure it rather than create another. Each deploy and each preview adds a deployment record to it.
 - **Variable `CLOUDFLARE_ACCOUNT_ID`** (repository level).
 - **Variable `AUTO_DEPLOY`** (repository level): unset until `object0.dev` serves the Worker, then `true`.
 

@@ -58,7 +58,7 @@ jobs:
             echo "on=false" >> "$GITHUB_OUTPUT"
             {
               echo "### Skipped: not master"
-              echo "This run is on \`$REF\`. Production deploys only from master; use preview.yml to try a branch."
+              echo "This run is on \`$REF\`. Production deploys only from master. preview.yml runs from master too (it builds any object0 ref); a branch of this site can only be built locally (README.md, Build locally)."
             } >> "$GITHUB_STEP_SUMMARY"
             echo "::notice::production deploys only from master; $REF deploys nothing"
           elif [ "$EVENT" = schedule ] && [ "$AUTO_DEPLOY" != true ]; then

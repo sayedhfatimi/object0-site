@@ -1,6 +1,3 @@
 # Tests live in scripts/; src/ is an object0 clone with test files of its own.
 [test]
 root = "scripts"
-# Fixture builds and resolve-version runs spawn git, curl and Hugo: on a loaded machine they can
-# take longer than bun's default 5 seconds.
-timeout = 30000
