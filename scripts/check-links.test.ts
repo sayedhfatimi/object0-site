@@ -2,9 +2,11 @@ import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 
 import {
   cpSync,
+  type Dirent,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -161,8 +163,7 @@ function build(
     env: {
       ...process.env,
       ...(existsSync(pinned) ? { HUGO: pinned } : {}),
-      // no analytics from the caller's shell: a test that wants them passes them
-      HUGO_ANALYTICS: "",
+      // no beacon from the caller's shell: a test that wants it passes it
       HUGO_CF_BEACON_TOKEN: "",
       ...env,
     },
@@ -289,7 +290,7 @@ describe("build", () => {
         "api.github.com/repos/sayedhfatimi/object0/releases/latest",
       );
       expect(bundle).toContain("object0-platform-downloads");
-      // no analytics without HUGO_ANALYTICS=true and HUGO_CF_BEACON_TOKEN
+      // no analytics without HUGO_CF_BEACON_TOKEN, and never Rybbit
       expect(home).not.toContain("rybbit");
       expect(home).not.toContain("cloudflareinsights");
 
@@ -649,28 +650,30 @@ describe("the real homepage", () => {
 
 describe("analytics", () => {
   test(
-    "the Rybbit snippet is on every page only when HUGO_ANALYTICS is true",
+    "no page loads Rybbit, whatever the environment",
     () => {
+      // Rybbit is retired; the Cloudflare beacon is the only analytics. HUGO_ANALYTICS, the switch
+      // that once loaded it, does nothing now, with or without the beacon token.
       const repo = fixtureRepo({ "docs/sync.md": "# Grants\n" });
-      const snippet = `<script src="https://rybbit.ltd4.dev/api/script.js" data-site-id="7dcfb0fc0ef5" defer></script>`;
-      for (const [value, present] of [
-        ["true", true],
-        ["", false],
-        ["1", false],
-        ["false", false],
-      ] as const) {
+      for (const token of ["", "t0ken"]) {
         const { code, out, site } = build({
           O0_REF: "main",
           O0_REPO: repo,
-          HUGO_ANALYTICS: value,
+          HUGO_ANALYTICS: "true",
+          HUGO_CF_BEACON_TOKEN: token,
         });
         expect(out).not.toContain("ERROR");
         expect(code).toBe(0);
-        for (const path of ["index.html", "sync/index.html"]) {
-          const html = readFileSync(join(site, "public", path), "utf8");
-          expect(html.includes(snippet)).toBe(present);
-          expect(html).not.toContain("cloudflareinsights");
-        }
+        const hits = (
+          readdirSync(join(site, "public"), {
+            recursive: true,
+            withFileTypes: true,
+          }) as Dirent[]
+        )
+          .filter((e) => e.isFile())
+          .map((e) => join(e.parentPath, e.name))
+          .filter((f) => /rybbit/i.test(readFileSync(f, "latin1")));
+        expect(hits).toEqual([]);
       }
     },
     { timeout: 120_000 },
@@ -681,16 +684,11 @@ describe("analytics", () => {
     () => {
       const repo = fixtureRepo({ "docs/sync.md": "# Grants\n" });
       const beacon = `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "t0ken"}'></script>`;
-      for (const [token, analytics] of [
-        ["t0ken", ""],
-        ["t0ken", "true"],
-        ["", "true"],
-      ] as const) {
+      for (const token of ["t0ken", ""]) {
         const { code, out, site } = build({
           O0_REF: "main",
           O0_REPO: repo,
           HUGO_CF_BEACON_TOKEN: token,
-          HUGO_ANALYTICS: analytics,
         });
         expect(out).not.toContain("ERROR");
         expect(code).toBe(0);
@@ -707,8 +705,6 @@ describe("analytics", () => {
             expect(html).toContain(beacon);
             expect(tags[0]).not.toContain("integrity=");
           }
-          // the two are independent: the token never turns Rybbit on, nor off
-          expect(html.includes("rybbit.ltd4.dev")).toBe(analytics === "true");
         }
       }
     },
