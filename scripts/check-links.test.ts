@@ -199,6 +199,20 @@ describe("build", () => {
       const pub = (path: string) =>
         readFileSync(join(site, "public", path), "utf8");
 
+      // the docs pages' links resolve, fragments included, and so does the navbar's /#downloads
+      // (the real homepage links pages this fixture doesn't have: "the real homepage" test)
+      const docsOnly = build(
+        { O0_REF: "main", O0_REPO: repo },
+        {
+          "home/_index.md":
+            '---\ntitle: "object0"\nlayout: hextra-home\n---\n\n<section id="downloads">Home.</section>\n',
+        },
+      );
+      expect(docsOnly.code).toBe(0);
+      const docsLinks = checkLinks(join(docsOnly.site, "public"));
+      expect(docsLinks.out).toStartWith("ok:");
+      expect(docsLinks.code).toBe(0);
+
       // the footer: the release these docs are for, and the commits they were built from
       const footer = `<a href="https://github.com/sayedhfatimi/object0/tree/main" target="_blank" rel="noreferrer">Docs for v9.9.9</a>`;
       const home = pub("index.html");
@@ -445,7 +459,7 @@ describe("descriptions", () => {
 
 describe("the real homepage", () => {
   test(
-    "every link resolves against a ref holding the pages nav.json lists",
+    "every page it links is built from a ref holding the pages nav.json lists (its #fragments are written into the fixture, so only a real ref's build checks those)",
     () => {
       // one page per nav.json entry, with a heading for every #fragment the homepage links
       const nav: Record<string, { title: string }> = JSON.parse(
