@@ -23,7 +23,7 @@ the three cards.
     <div class="o0-kind">
       <p class="o0-kind-label">{{ .label }}</p>
       <div class="o0-links o0-links-{{ .kind }}" data-kind="{{ .kind }}">
-        <a class="o0-dl" href="{{ $fallback }}" target="_blank" rel="noopener noreferrer">View release assets</a>
+        <a class="o0-dl{{ if eq .kind "standalone" }} o0-dl-outline{{ end }}" href="{{ $fallback }}" target="_blank" rel="noopener noreferrer">View release assets</a>
       </div>
     </div>
     {{- end }}

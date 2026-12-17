@@ -54,6 +54,14 @@ export const LATEST_RELEASE_PAGE =
   "https://github.com/sayedhfatimi/object0/releases/latest";
 const FALLBACK_LABEL = "View release assets";
 
+/**
+ * Whether a URL from the API or the cache may go in an href: https only. React, which the old
+ * site rendered with, refused javascript: URLs; plain DOM code has to refuse them itself.
+ */
+export function isSafeUrl(value: unknown): value is string {
+  return typeof value === "string" && value.startsWith("https://");
+}
+
 const KNOWN_ARTIFACT_EXTENSIONS = [
   ".appimage",
   ".dmg",
@@ -77,9 +85,7 @@ export function fallbackDownloads(
 function isDownloadLink(value: unknown): value is DownloadLink {
   if (!value || typeof value !== "object") return false;
   const candidate = value as DownloadLink;
-  return (
-    typeof candidate.label === "string" && typeof candidate.href === "string"
-  );
+  return typeof candidate.label === "string" && isSafeUrl(candidate.href);
 }
 
 export function isPlatformDownloads(
@@ -216,7 +222,8 @@ function labelFromArtifact(platform: PlatformName, fileName: string): string {
 
 /** The download links of a release document; an empty platform or kind gets the fallback link. */
 export function fromGithubRelease(data: GithubRelease): PlatformDownloads {
-  const releaseUrl = String(data.html_url || LATEST_RELEASE_PAGE).trim();
+  const page = String(data.html_url || "").trim();
+  const releaseUrl = isSafeUrl(page) ? page : LATEST_RELEASE_PAGE;
   const map: PlatformDownloads = {
     macOS: { installers: [], standalone: [] },
     Linux: { installers: [], standalone: [] },
@@ -227,7 +234,7 @@ export function fromGithubRelease(data: GithubRelease): PlatformDownloads {
   for (const asset of assets) {
     const name = String(asset?.name || "").trim();
     const href = String(asset?.browser_download_url || "").trim();
-    if (!name || !href) continue;
+    if (!name || !isSafeUrl(href)) continue;
     const kind = inferKind(name);
     if (!kind) continue;
     if (!detectExtension(name) && kind !== "standalone") continue;
@@ -303,7 +310,7 @@ export function readCachedRelease(
   const entry = readFresh(storage, RELEASE_CACHE_KEY, now);
   if (!entry) return null;
   const { version, url } = entry;
-  return typeof version === "string" && version && typeof url === "string"
+  return typeof version === "string" && version && isSafeUrl(url)
     ? { version, url }
     : null;
 }
@@ -348,7 +355,7 @@ export async function resolveRelease(
   if (!release?.tag_name) return null;
   const latest = {
     version: release.tag_name,
-    url: release.html_url || LATEST_RELEASE_PAGE,
+    url: isSafeUrl(release.html_url) ? release.html_url : LATEST_RELEASE_PAGE,
   };
   writeCachedRelease(storage, latest, now);
   return latest;
