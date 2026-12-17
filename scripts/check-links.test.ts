@@ -290,6 +290,24 @@ describe("build", () => {
   );
 
   test(
+    "a ref without docs pages (no docs/, or only docs/README.md) fails the build",
+    () => {
+      for (const files of [
+        { "README.md": "# object0\n" },
+        { "docs/README.md": "# Docs\n" },
+      ]) {
+        const { code, out } = build({
+          O0_REF: "main",
+          O0_REPO: fixtureRepo(files),
+        });
+        expect(code).not.toBe(0);
+        expect(out).toContain("no docs pages");
+      }
+    },
+    { timeout: 60_000 },
+  );
+
+  test(
     "HTML comment lines in the docs stay out of the site, except inside code blocks",
     () => {
       const repo = fixtureRepo({
@@ -754,17 +772,52 @@ describe("resolve-version", () => {
     }
   });
 
-  test("exits 3 'no docs release yet' when the latest release is below v2.0.0, without reading the repo", () => {
+  test("exits 3 'no docs release yet' when the latest release is below v2.0.0 and no v2.0.0 or later tag exists", () => {
+    const repo = tagged("1.5.0");
+    git(repo, "tag", "-a", "v2.0.0-rc.1", "-m", "rc"); // a prerelease tag doesn't count
     for (const tag of ["v1.5.0", "v1.99.99", "v0.9.0", "v2.0.0-rc.1"]) {
-      const { code, stdout, stderr } = resolve(
-        latest(tag),
-        "/nonexistent/repo",
-      );
+      const { code, stdout, stderr } = resolve(latest(tag), repo);
       expect(code).toBe(3);
       expect(stdout).toBe("");
       expect(stderr).toContain("no docs release yet");
       expect(stderr).toContain(tag);
     }
+  });
+
+  test("a latest release below v2.0.0 once a v2.0.0 or later tag exists (a 1.x fix published after 2.0) fails, never a green skip", () => {
+    for (const later of ["2.0.0", "2.3.0", "10.0.0"]) {
+      const repo = tagged("1.5.0");
+      git(repo, "tag", "-a", `v${later}`, "-m", "x");
+      const { code, stdout, stderr } = resolve(latest("v1.5.1"), repo);
+      expect(code).toBe(1);
+      expect(stdout).toBe("");
+      expect(stderr).toContain(`v${later}`);
+      expect(stderr).not.toContain("no docs release yet");
+    }
+  });
+
+  test("a latest release below v2.0.0 fails when the repo's tags can't be listed", () => {
+    const { code, stdout, stderr } = resolve(
+      latest("v1.5.0"),
+      "/nonexistent/repo",
+    );
+    expect(code).toBe(1);
+    expect(stdout).toBe("");
+    expect(stderr).not.toContain("no docs release yet");
+  });
+
+  test("compares numerically: leading zeros, and a prerelease above v2.0.0 builds", () => {
+    for (const [tag, version] of [
+      ["v2.08.0", "2.08.0"],
+      ["v02.0.0", "02.0.0"],
+      ["v2.0.1-rc.1", "2.0.1-rc.1"],
+    ]) {
+      const { code, stdout } = resolve(latest(tag), tagged(version));
+      expect(code).toBe(0);
+      expect(stdout).toBe(`${tag}\n`);
+    }
+    const { code } = resolve(latest("v01.9.9"), tagged("01.9.9"));
+    expect(code).toBe(3);
   });
 
   test("fails with 'no tag' when only a branch has the name, or a longer tag ends with it", () => {
@@ -824,7 +877,7 @@ describe("resolve-version", () => {
     const { code, stdout, stderr } = await resolveHttp(
       200,
       latest("v1.5.0"),
-      fixtureRepo({}),
+      tagged("1.5.0"),
     );
     expect(code).toBe(3);
     expect(stdout).toBe("");

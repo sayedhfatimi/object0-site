@@ -3,14 +3,18 @@
 # API's `releases/latest`, which leaves out drafts and prereleases), after checking that object0
 # has that tag. The build then fetches refs/tags/<tag>.
 # Exits 3, with "no docs release yet" on stderr and nothing on stdout, when the latest release is
-# below v2.0.0 (MIN_VERSION): object0's docs/ folder, which the site is built from, first ships
-# in v2.0.0. A v2.0.0 prerelease tag (v2.0.0-rc.1) counts as below. The repo isn't read then.
+# below v2.0.0 (MIN_VERSION) and object0 has no v2.0.0-or-later tag: object0's docs/ folder,
+# which the site is built from, first ships in v2.0.0. A prerelease of v2.0.0 (v2.0.0-rc.1)
+# counts as below.
 #   ci.yml then builds object0 main instead; deploy.yml deploys nothing.
 # Exits 1, with a message on stderr and nothing on stdout, when:
 #   - the releases API can't be read, answers any non-2xx status (a 404 too: object0 has
 #     releases, so a 404 is a wrong URL or a lost repo, never "not yet"), or its answer has no
 #     usable tag ("releases" in the message);
-#   - object0 has no tag of that name, or its tags can't be listed ("no tag" in the message).
+#   - object0 has no tag of that name, or its tags can't be listed ("no tag" in the message);
+#   - the latest release is below v2.0.0 but a v2.0.0-or-later tag exists (GitHub's "latest" is
+#     the newest by date, so a 1.x fix published after 2.0 would take it), or the tags can't be
+#     listed to rule that out.
 # Production never falls back to another ref.
 #   O0_REPO             where to look for the tag (default: GitHub; a local path works)
 #   LATEST_RELEASE_URL  the document to read (default: the GitHub API's latest object0 release;
@@ -53,23 +57,33 @@ if ! [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)(-[0-9A-Za-z.-]+)?$ ]]; then
   exit 1
 fi
 
-# below MIN_VERSION: compare major, minor, patch as numbers; a prerelease of MIN_VERSION is below it
+# below_min <tag>: whether a v<major.minor.patch>[-prerelease] tag is below MIN_VERSION, comparing
+# the numbers as numbers (10#: leading zeros aren't octal); a prerelease of MIN_VERSION is below it.
+# A tag that isn't of that form counts as below.
 read -r min_major min_minor min_patch <<<"${MIN_VERSION//./ }"
-major=$((10#${BASH_REMATCH[1]}))
-minor=$((10#${BASH_REMATCH[2]}))
-patch=$((10#${BASH_REMATCH[3]}))
-prerelease="${BASH_REMATCH[4]}"
-below=false
-if [ "$major" -ne "$min_major" ]; then
-  [ "$major" -lt "$min_major" ] && below=true
-elif [ "$minor" -ne "$min_minor" ]; then
-  [ "$minor" -lt "$min_minor" ] && below=true
-elif [ "$patch" -ne "$min_patch" ]; then
-  [ "$patch" -lt "$min_patch" ] && below=true
-elif [ -n "$prerelease" ]; then
-  below=true
-fi
-if [ "$below" = true ]; then
+below_min() {
+  [[ "$1" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)(-[0-9A-Za-z.-]+)?$ ]] || return 0
+  local major=$((10#${BASH_REMATCH[1]})) minor=$((10#${BASH_REMATCH[2]})) patch=$((10#${BASH_REMATCH[3]}))
+  if [ "$major" -ne "$min_major" ]; then [ "$major" -lt "$min_major" ]; return; fi
+  if [ "$minor" -ne "$min_minor" ]; then [ "$minor" -lt "$min_minor" ]; return; fi
+  if [ "$patch" -ne "$min_patch" ]; then [ "$patch" -lt "$min_patch" ]; return; fi
+  [ -n "${BASH_REMATCH[4]}" ]
+}
+
+if below_min "$tag"; then
+  # GitHub's "latest" is the newest by date, not by version: a 1.x fix published after v2.0.0
+  # would be it. Only a repo with no v2.0.0-or-later tag is "not yet"; anything else fails.
+  if ! all_tags=$(git ls-remote --tags --refs "$O0_REPO" 'refs/tags/v*'); then
+    echo "error: the latest release is $tag, below v$MIN_VERSION, and the tags of $O0_REPO can't be listed to confirm no docs release exists" >&2
+    exit 1
+  fi
+  while read -r _ ref; do
+    other="${ref#refs/tags/}"
+    if [ -n "$other" ] && ! below_min "$other"; then
+      echo "error: GitHub's latest release is $tag, below v$MIN_VERSION, but $O0_REPO has the tag $other; mark the newest docs release as latest on GitHub" >&2
+      exit 1
+    fi
+  done <<<"$all_tags"
   echo "no docs release yet: object0's latest release is $tag, and the docs first ship in v$MIN_VERSION" >&2
   exit 3
 fi
