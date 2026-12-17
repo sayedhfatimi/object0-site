@@ -7,13 +7,13 @@
    breadcrumb text) are darker in light mode (hsl 145 18% 36%, was 45%) and lighter in dark mode
    (55%, was 52%), so that text clears WCAG AA 4.5:1 on the page, hover and footer backgrounds:
    light ≥ 4.96:1, dark ≥ 4.92:1.
-   The homepage's filled buttons and the version badge are Hextra's own primary-600 (hover 700),
+   The homepage's filled buttons are Hextra's own primary-600 (hover 700),
    derived from --primary-hue and --primary-saturation, with --hx-color-white text, as its filled
    hero button has: that is --valeon-bg, so the light page colour on the deep green (9.02:1,
    10.41:1 on hover) and the dark page colour on the gold (8.10:1, 6.63:1 on hover; white there
    would be 2.12:1). Grey text is gray-600 on the light page (6.32:1) and gray-400 on the dark
-   one (7.15:1); the "0" of the headline and the outlined buttons' hover border are primary-500
-   (8.00:1 / 9.00:1).
+   one (7.15:1), the navbar's version badge included; the outlined buttons' hover border is
+   primary-500 (8.00:1 / 9.00:1).
    Rules for the same element run from low to high specificity (Biome's noDescendingSpecificity). */
 
 :root {
@@ -111,19 +111,21 @@
   max-width: 100%;
 }
 
-/* ---- navbar: the latest release's version (layouts/_partials/navbar-title.html) ---- */
+/* ---- navbar: the latest release's version (layouts/_partials/navbar-title.html) ----
+   Neutral, never the primary: the lockup beside it already carries the gold (one gold element
+   by the logo, the brand's rule). */
 .o0-version {
   margin-left: 0.25rem;
-  padding: 0.05rem 0.5rem;
+  padding: 0 0.5rem;
   border-radius: 9999px;
+  box-shadow: inset 0 0 0 1px var(--hx-color-gray-300);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.25rem;
-  color: var(--hx-color-white);
-  background: var(--hx-color-primary-600);
+  color: var(--hx-color-gray-600);
 }
 .o0-version:hover {
-  background: var(--hx-color-primary-700);
+  color: var(--hx-color-gray-900);
 }
 
 /* ---- homepage (home/_index.md, layouts/_shortcodes/downloads.html) ---- */
@@ -137,12 +139,15 @@
   margin-inline: auto;
   text-align: center;
 }
-.o0-hero-logo {
-  display: block;
-  margin: 0 auto 1.5rem;
+/* the full lockup (rendered from valeon-figures, a variant per mode) is the page's h1 */
+.o0-hero-lockup {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 1.5rem;
 }
-.o0-zero {
-  color: var(--hx-color-primary-500);
+.o0-hero-lockup img {
+  max-width: 100%;
+  height: auto;
 }
 .o0-hero-lead {
   margin-top: 1rem;
@@ -330,6 +335,7 @@
 }
 
 /* dark mode */
+.dark .o0-version,
 .dark .o0-hero-providers,
 .dark .o0-badges,
 .dark .o0-providers,
@@ -349,6 +355,7 @@
 .dark .o0-aur-commands code {
   border-color: var(--hx-color-neutral-800);
 }
+.dark .o0-version,
 .dark .o0-dl-outline,
 .dark .o0-ctas p > :not(:first-child) {
   box-shadow: inset 0 0 0 1px var(--hx-color-neutral-700);
@@ -356,4 +363,7 @@
 .dark .o0-dl-outline:hover,
 .dark .o0-ctas p > :not(:first-child):hover {
   box-shadow: inset 0 0 0 1px var(--hx-color-primary-500);
+}
+.dark .o0-version:hover {
+  color: var(--hx-color-gray-100);
 }

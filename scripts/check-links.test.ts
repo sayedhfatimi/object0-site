@@ -222,7 +222,7 @@ describe("build", () => {
       const footer = `<a href="https://github.com/sayedhfatimi/object0/tree/main" target="_blank" rel="noreferrer">Docs for v9.9.9</a>`;
       const home = pub("index.html");
       expect(home).toContain(
-        `<meta property="og:image" content="https://object0.dev/brand/logo.png">`,
+        `<meta property="og:image" content="https://object0.dev/brand/object0-og-dark.png">`,
       );
       expect(home).toContain(footer);
       expect(home).toContain("site <code>unknown</code>"); // a temp copy isn't a checkout
@@ -286,7 +286,7 @@ describe("build", () => {
       expect(check).toContain(`href="/getting-started/"`);
       expect(check).toContain("<title>Buckets – object0</title>");
       expect(check).toContain(
-        `<meta property="og:image" content="https://object0.dev/brand/logo.png">`,
+        `<meta property="og:image" content="https://object0.dev/brand/object0-og-dark.png">`,
       );
       expect(check).toContain(footer);
       expect(check).toContain(
@@ -307,10 +307,57 @@ describe("build", () => {
         `href="https://github.com/sayedhfatimi/object0/releases"`,
       );
 
-      // the brand files are the site's own (static/brand/, assets/brand/), not the ref's
-      expect(existsSync(join(site, "public/brand/logo.png"))).toBe(true);
+      // the brand files are the site's own (static/, assets/brand/), rendered from valeon-figures
+      // and copied byte for byte, not the ref's
+      for (const file of [
+        "brand/object0-compact.svg",
+        "brand/object0-compact.on-dark.svg",
+        "brand/object0.svg",
+        "brand/object0.on-dark.svg",
+        "brand/object0-og-dark.png",
+        "brand/icon.svg",
+        "brand/apple-icon.png",
+        "favicon.ico",
+      ])
+        expect([file, existsSync(join(site, "public", file))]).toEqual([
+          file,
+          true,
+        ]);
+      // the navbar: the compact lockup, a variant per mode, no title text beside it
+      expect(home).toContain(
+        `<img class="hx:mr-2 hx:block hx:dark:hidden" src="/brand/object0-compact.svg" alt="object0" height="32" width="101" />`,
+      );
+      expect(home).toContain(
+        `<img class="hx:mr-2 hx:hidden hx:dark:block" src="/brand/object0-compact.on-dark.svg" alt="object0" height="32" width="101" />`,
+      );
+      expect(home).not.toContain(
+        `<span class="hx:mr-2 hx:font-extrabold hx:inline hx:select-none">object0</span>`,
+      );
+      // the hero: the full lockup (with "A Valeon project"), a variant per mode, as the page's h1
       expect(home).toMatch(
-        /<link rel="icon" href="\/brand\/icon-512_[^"]+\.png" type="image\/png" sizes="32x32" \/>/,
+        /<h1 class="o0-hero-lockup">\s*<img class="hx:block hx:dark:hidden" src="\/brand\/object0\.svg" alt="object0"[^>]*>\s*<img class="hx:hidden hx:dark:block" src="\/brand\/object0\.on-dark\.svg" alt="object0"[^>]*>\s*<\/h1>/,
+      );
+      expect(home.match(/<h1[\s>]/g)).toHaveLength(1);
+      // favicons: the rendered .ico and SVG, the apple icon, and a 192 px PNG resized from the
+      // rendered icon-512
+      for (const link of [
+        `<link rel="icon" href="/favicon.ico" sizes="48x48" />`,
+        `<link rel="icon" href="/brand/icon.svg" type="image/svg+xml" />`,
+        `<link rel="apple-touch-icon" href="/brand/apple-icon.png" sizes="180x180" />`,
+      ])
+        expect(home).toContain(link);
+      expect(home).toMatch(
+        /<link rel="icon" href="\/brand\/icon-512_[^"]+\.png" type="image\/png" sizes="192x192" \/>/,
+      );
+      expect(home).toContain(
+        `<meta property="og:image:width" content="1200" />`,
+      );
+      expect(home).toContain(
+        `<meta property="og:image:height" content="630" />`,
+      );
+      // the old site's /logo.png serves the new icon
+      expect(readFileSync(join(site, "public/logo.png"))).toEqual(
+        readFileSync(join(root, "assets/brand/icon-512.png")),
       );
 
       const data = JSON.parse(
@@ -788,7 +835,7 @@ describe("preview builds", () => {
       const grants = pub("sync/index.html");
       expect(grants).toContain(`<link rel="canonical" href="${base}sync/"`);
       expect(grants).toContain(
-        `<meta property="og:image" content="${base}brand/logo.png">`,
+        `<meta property="og:image" content="${base}brand/object0-og-dark.png">`,
       );
       expect(grants).not.toContain("https://object0.dev/");
       expect(pub("llms.txt")).toContain(`${base}sync/index.md`);

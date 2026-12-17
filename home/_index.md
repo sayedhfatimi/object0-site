@@ -9,11 +9,10 @@ toc: false
 
 <div class="o0-hero">
 
-<img class="o0-hero-logo" src="/brand/icon-512.png" alt="" width="112" height="112">
-
-{{< hextra/hero-headline >}}
-object<span class="o0-zero">0</span>
-{{< /hextra/hero-headline >}}
+<h1 class="o0-hero-lockup">
+  <img class="hx:block hx:dark:hidden" src="/brand/object0.svg" alt="object0" width="378" height="120">
+  <img class="hx:hidden hx:dark:block" src="/brand/object0.on-dark.svg" alt="object0" width="378" height="120">
+</h1>
 
 <div class="o0-hero-lead">
 
