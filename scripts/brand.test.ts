@@ -67,3 +67,16 @@ test("the brand folders hold only rendered files, and nothing is left in assets/
   );
   expect(existsSync(join(root, "assets/brand"))).toBe(false);
 });
+
+test("static/ holds only the rendered files, the brand folder and the Workers headers", () => {
+  // a stray icon or manifest at the root (apple-touch-icon.png, site.webmanifest) fails here
+  expect(readdirSync(join(root, "static")).sort()).toEqual(
+    [
+      "_headers",
+      "brand",
+      ...Object.keys(RENDERED)
+        .filter((path) => /^static\/[^/]+$/.test(path))
+        .map((path) => path.slice("static/".length)),
+    ].sort(),
+  );
+});
