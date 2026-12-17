@@ -1,7 +1,8 @@
 // Every docs page the homepage (home/_index.md) and the navbar (hugo.toml's Docs entry) link to
 // has an entry in nav.json, so a page renamed or dropped in object0's docs/ fails here, by name,
-// before a build's link check does. The built site's link check (ci.yml) still has the last word:
-// it also checks the #fragments against the real pages.
+// before a build's link check does. The #fragments are not checked here: only a build of a real
+// object0 ref with docs/ can (ci.yml once object0 main or v2.0.0 has the docs; a local build of
+// Part C's branch until then, as README.md's "Build locally" shows).
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -22,6 +23,7 @@ test("the homepage's and navbar's docs links are pages in nav.json", () => {
   const home = read("home/_index.md");
   const links = [
     ...home.matchAll(/(?:link|href)="(\/[^"]*)"/g),
+    ...home.matchAll(/\]\((\/[^)\s]*)\)/g), // markdown links, should the copy gain any
     ...read("hugo.toml").matchAll(/pageRef = "(\/[^"]*)"/g),
   ]
     .map((m) => m[1] ?? "")

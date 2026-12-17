@@ -80,7 +80,7 @@ Everything you need to manage your storage.
     icon="refresh"
     title="Folder sync"
     link="/sync/"
-    subtitle="Two-way sync between a local folder and a bucket, with a three-way diff, conflict resolution and sync on unlock."
+    subtitle="Live sync between a local folder and a bucket, one way or both. Each pass compares both sides with the last sync, settles conflicts the way you choose, and rules start when you unlock."
   >}}
   {{< hextra/feature-card
     icon="cloud-upload"
@@ -151,9 +151,9 @@ Built with security in mind.
   >}}
   {{< hextra/feature-card
     icon="eye-off"
-    title="Keys never reach the interface"
-    link="/security/"
-    subtitle="Access keys stay in the app's Rust core. The interface never sees a raw credential."
+    title="Stored keys stay in the core"
+    link="/security/#what-the-interface-sees"
+    subtitle="Saved keys are decrypted only in the app's Rust core. The interface lists profiles without their keys, and the core makes every request, share link and transfer."
   >}}
 {{< /hextra/feature-grid >}}
 
@@ -173,7 +173,7 @@ Download object0
 
 <section id="docs" class="o0-section o0-docs-cta">
 
-{{< hextra/hero-section heading="h3" >}}
+{{< hextra/hero-section >}}
 Read the docs
 {{< /hextra/hero-section >}}
 
