@@ -221,11 +221,17 @@ describe("build", () => {
         expect(home).toContain(
           `<div class="o0-platform" data-platform="${platform}">`,
         );
+      // installers filled, standalone builds outlined, as the old site drew them
       expect(
         home.match(
           /<a class="o0-dl" href="https:\/\/github.com\/sayedhfatimi\/object0\/releases\/latest"[^>]*>View release assets<\/a>/g,
         ),
-      ).toHaveLength(6);
+      ).toHaveLength(3);
+      expect(
+        home.match(
+          /<a class="o0-dl o0-dl-outline" href="https:\/\/github.com\/sayedhfatimi\/object0\/releases\/latest"[^>]*>View release assets<\/a>/g,
+        ),
+      ).toHaveLength(3);
       expect(home).toContain("yay -S object0-bin");
       expect(home).toContain(
         `href="https://aur.archlinux.org/packages/object0-bin"`,
@@ -244,10 +250,6 @@ describe("build", () => {
       expect(bundle).toContain("object0-platform-downloads");
       // no analytics without HUGO_ANALYTICS=true
       expect(home).not.toContain("rybbit");
-      // every internal link of the homepage and the docs resolves
-      const links = checkLinks(join(site, "public"));
-      expect(links.out).toStartWith("ok:");
-      expect(links.code).toBe(0);
 
       const check = pub("getting-started/install/index.html");
       expect(check).toContain(
@@ -436,6 +438,52 @@ describe("descriptions", () => {
       const cut = description("sharing") ?? "";
       expect(cut).toEndWith("…");
       expect(cut.length).toBeLessThanOrEqual(200);
+    },
+    { timeout: 60_000 },
+  );
+});
+
+describe("the real homepage", () => {
+  test(
+    "every link resolves against a ref holding the pages nav.json lists",
+    () => {
+      // one page per nav.json entry, with a heading for every #fragment the homepage links
+      const nav: Record<string, { title: string }> = JSON.parse(
+        readFileSync(join(root, "nav.json"), "utf8"),
+      );
+      const home = readFileSync(join(root, "home/_index.md"), "utf8");
+      const fragments = new Map<string, string[]>();
+      for (const [, page, id] of home.matchAll(/"\/([^"#]*)\/#([^"]+)"/g))
+        fragments.set(`${page}.md`, [
+          ...(fragments.get(`${page}.md`) ?? []),
+          id ?? "",
+        ]);
+      const docs = Object.fromEntries(
+        Object.entries(nav).map(([path, { title }]) => [
+          `docs/${path}`,
+          [
+            `# ${title}`,
+            "",
+            `About ${title}.`,
+            "",
+            ...(fragments.get(path) ?? []).flatMap((id) => [
+              `## ${id.replaceAll("-", " ")}`,
+              "",
+              "Text.",
+              "",
+            ]),
+          ].join("\n"),
+        ]),
+      );
+      const { code, out, site } = build(
+        { O0_REF: "main", O0_REPO: fixtureRepo(docs) },
+        { "nav.json": readFileSync(join(root, "nav.json"), "utf8") },
+      );
+      expect(out).not.toContain("ERROR");
+      expect(code).toBe(0);
+      const links = checkLinks(join(site, "public"));
+      expect(links.out).toStartWith("ok:");
+      expect(links.code).toBe(0);
     },
     { timeout: 60_000 },
   );
