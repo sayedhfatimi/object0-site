@@ -1,5 +1,5 @@
-{{- /* Favicons from the brand's forest-tile icon (docs/brand/icon-512.png, copied to assets/brand/
-       by prepare-content.sh), resized by Hugo. Replaces Hextra's, which are its own logo. */ -}}
+{{- /* Favicons from the object0 icon (assets/brand/icon-512.png, committed in this repo), resized by
+       Hugo. Replaces Hextra's, which are its own logo. */ -}}
 {{- with resources.Get "brand/icon-512.png" -}}
 <link rel="icon" href="{{ (.Resize "32x32 png").RelPermalink }}" type="image/png" sizes="32x32" />
 <link rel="icon" href="{{ (.Resize "192x192 png").RelPermalink }}" type="image/png" sizes="192x192" />

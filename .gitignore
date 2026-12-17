@@ -5,9 +5,7 @@ generated/
 src/
 .bin/
 node_modules/
-static/brand/
 data/build.json
 resources/
 .hugo_build.lock
 .wrangler/
-assets/brand/

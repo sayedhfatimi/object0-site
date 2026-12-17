@@ -186,7 +186,7 @@ describe("build", () => {
         "docs/getting-started/install.md": [
           "# Buckets",
           "",
-          "The code is [`x.ts`](../../src-tauri/src/x.ts). Install as in [the README](../../README.md#install); see [the changelog](../../CHANGELOG.md), [time limits](../sync.md#time-limits), [the section](README.md).",
+          "The code is [`x.ts`](../../src-tauri/src/x.ts). Install as in [the README](../../README.md#install); see [the licence](../../LICENSE), [time limits](../sync.md#time-limits), [the section](README.md).",
           "",
         ].join("\n"),
       });
@@ -217,7 +217,7 @@ describe("build", () => {
         `href="https://github.com/sayedhfatimi/object0/blob/main/README.md#install"`,
       );
       expect(check).toContain(
-        `href="https://github.com/sayedhfatimi/object0/blob/main/CHANGELOG.md"`,
+        `href="https://github.com/sayedhfatimi/object0/blob/main/LICENSE"`,
       );
       expect(check).toContain(`href="/sync/#time-limits"`);
       expect(check).toContain(`href="/getting-started/"`);
@@ -237,8 +237,17 @@ describe("build", () => {
         "https://github.com/sayedhfatimi/object0/edit/main/docs/sync.md",
       );
 
-      expect(pub("changelog/index.html")).toContain(
-        "<title>Changelog – object0</title>",
+      // object0 has no CHANGELOG.md (release notes live on GitHub Releases): no changelog page,
+      // and the navbar links the releases instead
+      expect(existsSync(join(site, "public/changelog"))).toBe(false);
+      expect(home).toContain(
+        `href="https://github.com/sayedhfatimi/object0/releases"`,
+      );
+
+      // the brand files are the site's own (static/brand/, assets/brand/), not the ref's
+      expect(existsSync(join(site, "public/brand/logo.png"))).toBe(true);
+      expect(home).toMatch(
+        /<link rel="icon" href="\/brand\/icon-512_[^"]+\.png" type="image\/png" sizes="32x32" \/>/,
       );
 
       const data = JSON.parse(
@@ -369,9 +378,6 @@ describe("descriptions", () => {
       const cut = description("sharing") ?? "";
       expect(cut).toEndWith("…");
       expect(cut.length).toBeLessThanOrEqual(200);
-      expect(description("changelog")).toBe(
-        "Every object0 release and what changed.",
-      );
     },
     { timeout: 60_000 },
   );
@@ -413,12 +419,7 @@ describe("pages for AI coding assistants", () => {
         "> A free and open-source desktop S3 bucket manager.",
       );
       const entries = lines.filter((line) => line.startsWith("- ["));
-      const pages = [
-        "getting-started",
-        "getting-started/install",
-        "sync",
-        "changelog",
-      ];
+      const pages = ["getting-started", "getting-started/install", "sync"];
       expect(entries).toHaveLength(pages.length);
       // the title is nav.json's, not the page's own heading
       expect(llms).toContain(
@@ -434,8 +435,8 @@ describe("pages for AI coding assistants", () => {
 
       // llms-full.txt: every title, in nav order, no homepage shortcodes
       const full = pub("llms-full.txt");
-      const at = ["Get started", "Buckets", "Housekeeping", "Changelog"].map(
-        (t) => full.indexOf(`\ntitle: "${t}"\nurl: https://object0.dev/`),
+      const at = ["Get started", "Buckets", "Housekeeping"].map((t) =>
+        full.indexOf(`\ntitle: "${t}"\nurl: https://object0.dev/`),
       );
       expect(at.every((i) => i > 0)).toBe(true);
       expect(at).toEqual([...at].sort((a, b) => a - b));
@@ -522,7 +523,6 @@ function git(repo: string, ...args: string[]): string {
 function fixtureRepo(files: Record<string, string>, version = "9.9.9"): string {
   const repo = fixture({
     "package.json": `{ "version": "${version}" }\n`,
-    "CHANGELOG.md": "# Changelog\n",
     ...files,
   });
   git(repo, "init", "--quiet", "--initial-branch=main");
@@ -655,14 +655,23 @@ describe("preview builds", () => {
 });
 
 describe("resolve-version", () => {
-  /** Runs resolve-version.sh against a registry document on disk and a local repo. */
-  function resolve(registry: string | undefined, repo: string) {
+  /** Runs resolve-version.sh against a "latest release" document on disk and a local repo. */
+  function resolve(
+    release: string | undefined,
+    repo: string,
+    env: Record<string, string> = {},
+  ) {
     const dir = tempDir();
     const url = `file://${join(dir, "latest.json")}`;
-    if (registry !== undefined)
-      writeFileSync(join(dir, "latest.json"), registry);
+    if (release !== undefined) writeFileSync(join(dir, "latest.json"), release);
     const run = Bun.spawnSync([join(root, "scripts/resolve-version.sh")], {
-      env: { ...process.env, NPM_LATEST_URL: url, O0_REPO: repo },
+      env: {
+        ...process.env,
+        GITHUB_TOKEN: "",
+        LATEST_RELEASE_URL: url,
+        O0_REPO: repo,
+        ...env,
+      },
     });
     return {
       code: run.exitCode,
@@ -672,25 +681,36 @@ describe("resolve-version", () => {
   }
 
   /**
-   * Runs resolve-version.sh against an in-process registry that answers `status` with `body`.
-   * Async: Bun.spawnSync would block the event loop the server answers on.
+   * Runs resolve-version.sh against an in-process releases API that answers `status` with
+   * `body`, and returns the request headers it saw. Async: Bun.spawnSync would block the event
+   * loop the server answers on.
    */
-  async function resolveHttp(status: number, body: string, repo: string) {
+  async function resolveHttp(
+    status: number,
+    body: string,
+    repo: string,
+    env: Record<string, string> = {},
+  ) {
+    const seen: Headers[] = [];
     const server = Bun.serve({
       port: 0,
       hostname: "127.0.0.1",
-      fetch: () =>
-        new Response(body, {
+      fetch: (request) => {
+        seen.push(request.headers);
+        return new Response(body, {
           status,
           headers: { "Content-Type": "application/json" },
-        }),
+        });
+      },
     });
     try {
       const proc = Bun.spawn([join(root, "scripts/resolve-version.sh")], {
         env: {
           ...process.env,
-          NPM_LATEST_URL: `http://127.0.0.1:${server.port}/@sayedhfatimi%2fobject0/latest`,
+          GITHUB_TOKEN: "",
+          LATEST_RELEASE_URL: `http://127.0.0.1:${server.port}/repos/sayedhfatimi/object0/releases/latest`,
           O0_REPO: repo,
+          ...env,
         },
         stdout: "pipe",
         stderr: "pipe",
@@ -700,117 +720,142 @@ describe("resolve-version", () => {
         new Response(proc.stdout).text(),
         new Response(proc.stderr).text(),
       ]);
-      return { code, stdout, stderr };
+      return { code, stdout, stderr, seen };
     } finally {
       server.stop(true);
     }
   }
 
-  const tagged = () => {
-    const repo = fixtureRepo({}, "1.2.3");
-    git(repo, "tag", "-a", "v1.2.3", "-m", "v1.2.3");
+  /** A repo tagged `v<version>` (annotated), as object0's release workflow tags. */
+  const tagged = (version: string) => {
+    const repo = fixtureRepo({}, version);
+    git(repo, "tag", "-a", `v${version}`, "-m", `v${version}`);
     return repo;
   };
 
-  test("prints v<version> when the tag exists", () => {
-    const { code, stdout } = resolve(
-      `{"name":"@sayedhfatimi/object0","version":"1.2.3"}`,
-      tagged(),
-    );
-    expect(code).toBe(0);
-    expect(stdout).toBe("v1.2.3\n");
+  /** GitHub's "latest release" answer, trimmed to the fields that matter. */
+  const latest = (tag: string) =>
+    JSON.stringify({
+      tag_name: tag,
+      html_url: `https://github.com/sayedhfatimi/object0/releases/tag/${tag}`,
+      draft: false,
+      prerelease: false,
+    });
+
+  test("prints the tag of the latest release when it is v2.0.0 or later and the tag exists", () => {
+    for (const version of ["2.0.0", "2.0.1", "2.10.0", "10.0.0"]) {
+      const { code, stdout, stderr } = resolve(
+        latest(`v${version}`),
+        tagged(version),
+      );
+      expect(stderr).toBe("");
+      expect(code).toBe(0);
+      expect(stdout).toBe(`v${version}\n`);
+    }
+  });
+
+  test("exits 3 'no docs release yet' when the latest release is below v2.0.0, without reading the repo", () => {
+    for (const tag of ["v1.5.0", "v1.99.99", "v0.9.0", "v2.0.0-rc.1"]) {
+      const { code, stdout, stderr } = resolve(
+        latest(tag),
+        "/nonexistent/repo",
+      );
+      expect(code).toBe(3);
+      expect(stdout).toBe("");
+      expect(stderr).toContain("no docs release yet");
+      expect(stderr).toContain(tag);
+    }
   });
 
   test("fails with 'no tag' when only a branch has the name, or a longer tag ends with it", () => {
     const repo = fixtureRepo({});
-    branchWith(repo, "v1.2.3", { "x.txt": "x\n" });
-    git(repo, "tag", "-a", "old/v1.2.3", "-m", "x");
-    const { code, stdout, stderr } = resolve(`{"version":"1.2.3"}`, repo);
+    branchWith(repo, "v2.0.0", { "x.txt": "x\n" });
+    git(repo, "tag", "-a", "old/v2.0.0", "-m", "x");
+    const { code, stdout, stderr } = resolve(latest("v2.0.0"), repo);
     expect(code).toBe(1);
     expect(stdout).toBe("");
-    expect(stderr).toContain("no tag v1.2.3");
+    expect(stderr).toContain("no tag v2.0.0");
   });
 
   test("fails with 'no tag' when the repo can't be read", () => {
-    const { code, stderr } = resolve(
-      `{"version":"1.2.3"}`,
-      "/nonexistent/repo",
-    );
+    const { code, stderr } = resolve(latest("v2.0.0"), "/nonexistent/repo");
     expect(code).toBe(1);
-    expect(stderr).toContain("no tag v1.2.3");
+    expect(stderr).toContain("no tag v2.0.0");
   });
 
-  test("fails with 'registry' when the registry can't be read or answers nonsense", () => {
-    const repo = tagged();
+  test("fails with 'releases' when the answer can't be read or has no usable tag", () => {
+    const repo = tagged("2.0.0");
     for (const doc of [
       undefined,
       "<html>oops</html>",
-      `{"error":"x"}`,
-      `{"version":"1.2.3; rm -rf /"}`,
+      `{"message":"Not Found"}`,
+      `{"tag_name":"2.0.0"}`,
+      `{"tag_name":"v2.0.0; rm -rf /"}`,
+      `{"tag_name":"v2.0"}`,
     ]) {
       const { code, stdout, stderr } = resolve(doc, repo);
       expect(code).toBe(1);
       expect(stdout).toBe("");
-      expect(stderr).toContain("registry");
+      expect(stderr).toContain("releases");
     }
   });
 
-  test("prints v<version> when the registry answers 200 over HTTP", async () => {
-    const { code, stdout } = await resolveHttp(
-      200,
-      `{"name":"@sayedhfatimi/object0","version":"1.2.3"}`,
-      tagged(),
+  test("prints the tag when the API answers 200 over HTTP, sending GITHUB_TOKEN only when set", async () => {
+    const repo = tagged("2.0.0");
+    const anonymous = await resolveHttp(200, latest("v2.0.0"), repo);
+    expect(anonymous.code).toBe(0);
+    expect(anonymous.stdout).toBe("v2.0.0\n");
+    expect(anonymous.seen[0]?.get("authorization")).toBeNull();
+    expect(anonymous.seen[0]?.get("accept")).toBe(
+      "application/vnd.github+json",
     );
-    expect(code).toBe(0);
-    expect(stdout).toBe("v1.2.3\n");
+
+    const withToken = await resolveHttp(200, latest("v2.0.0"), repo, {
+      GITHUB_TOKEN: "t0ken",
+    });
+    expect(withToken.code).toBe(0);
+    expect(withToken.stdout).toBe("v2.0.0\n");
+    expect(withToken.seen[0]?.get("authorization")).toBe("Bearer t0ken");
+    // the token never reaches the output
+    expect(withToken.stdout + withToken.stderr).not.toContain("t0ken");
   });
 
-  test("exits 3 'not on npm yet' when the registry answers 404 and there is no release tag", async () => {
+  test("exits 3 over HTTP when the latest release is v1.5.0", async () => {
     const { code, stdout, stderr } = await resolveHttp(
-      404,
-      `"Not Found"`,
+      200,
+      latest("v1.5.0"),
       fixtureRepo({}),
     );
     expect(code).toBe(3);
     expect(stdout).toBe("");
-    expect(stderr).toContain("not on npm yet");
+    expect(stderr).toContain("no docs release yet");
   });
 
-  test("a 404 after a release (a v* tag exists) fails with 'registry', never a green skip", async () => {
+  test("a 404 (no release at all, or a wrong URL) fails with 'releases', never a green skip", async () => {
     const { code, stdout, stderr } = await resolveHttp(
       404,
-      `"Not Found"`,
-      tagged(),
+      `{"message":"Not Found"}`,
+      fixtureRepo({}),
     );
     expect(code).toBe(1);
     expect(stdout).toBe("");
-    expect(stderr).toContain("registry");
-  });
-
-  test("exits 3 when latest is the 0.0.0-stage holding version", () => {
-    const repo = fixtureRepo({}, "0.0.0-stage");
-    git(repo, "tag", "-a", "v0.0.0-stage", "-m", "x"); // even with a tag of that name
-    const { code, stdout, stderr } = resolve(
-      `{"name":"@sayedhfatimi/object0","version":"0.0.0-stage"}`,
-      repo,
-    );
-    expect(code).toBe(3);
-    expect(stdout).toBe("");
-    expect(stderr).toContain("not on npm yet");
+    expect(stderr).toContain("releases");
+    expect(stderr).toContain("404");
+    expect(stderr).not.toContain("no docs release yet");
   });
 
   test(
-    "exits 1 'registry' on a 500",
+    "exits 1 'releases' on a 500",
     async () => {
       const { code, stdout, stderr } = await resolveHttp(
         500,
-        `{"version":"1.2.3"}`,
-        tagged(),
+        latest("v2.0.0"),
+        tagged("2.0.0"),
       );
       expect(code).toBe(1);
       expect(stdout).toBe("");
-      expect(stderr).toContain("registry");
-      expect(stderr).not.toContain("not on npm yet");
+      expect(stderr).toContain("releases");
+      expect(stderr).not.toContain("no docs release yet");
     },
     { timeout: 30_000 }, // curl retries a 5xx (--retry 3) before giving up
   );

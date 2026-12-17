@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
 # Fills the Hugo inputs from the object0 clone in src/ (never edits src/):
-#   content/            every docs/**/*.md except docs/README.md (GitHub's index) and docs/brand/;
-#                       README.md becomes _index.md; front matter {title, weight, editURL,
-#                       repoPath} from nav.json, keyed by the path under docs/, and description
-#                       from the page's first paragraph (see description). A page missing
-#                       from nav.json fails the build; a nav entry without a file is skipped.
-#                       Lines that are only an HTML comment are dropped (see strip_comments).
+#   content/            every docs/**/*.md except docs/README.md (GitHub's index; the site's home
+#                       is the landing page); README.md becomes _index.md; front matter {title,
+#                       weight, editURL, repoPath} from nav.json, keyed by the path under docs/,
+#                       and description from the page's first paragraph (see description). A page
+#                       missing from nav.json fails the build; a nav entry without a file is
+#                       skipped. Other files under docs/ (images) are copied as they are. Lines
+#                       that are only an HTML comment are dropped (see strip_comments).
 #   content/_index.md   the homepage, from home/_index.md when the site has one
-#   content/changelog/  CHANGELOG.md, titled by its first `# heading`
-#   static/brand/       docs/brand/ (logos, icon, link previews)
-#   assets/brand/       icon-512.png again, for Hugo to resize into the favicons
 #   data/build.json     { ref, version (package.json at the ref), commit, siteCommit (this repo's
 #                       HEAD, "unknown" outside a git checkout of it), builtAt (UTC date) }
+# object0 has no CHANGELOG.md (its release notes are on GitHub Releases, which the navbar links),
+# and the brand files (static/brand/, assets/brand/) are committed in this repo.
 #   O0_REF  the ref src/ was cloned at (required)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${O0_REF:?set O0_REF to the object0 ref in src/}"
 EDIT_BASE="https://github.com/sayedhfatimi/object0/edit/main"
 
-rm -rf content static/brand assets/brand data/build.json
-mkdir -p content static/brand assets/brand data
+rm -rf content data/build.json
+mkdir -p content data
 
 # front_matter <title> <weight> <repo path> <description>: YAML with JSON-quoted strings (valid
 # YAML). The description feeds <meta name="description"> and the link previews; without it Hextra
@@ -70,7 +70,7 @@ strip_comments() {
 missing=()
 while IFS= read -r -d '' file; do
   rel="${file#src/docs/}"
-  case "$rel" in README.md | brand/*) continue ;; esac
+  [ "$rel" = README.md ] && continue
   dest="content/$rel"
   if [[ "$rel" == *.md ]]; then
     entry=$(jq -c --arg p "$rel" '.[$p] // empty' nav.json)
@@ -95,13 +95,6 @@ if [ ${#missing[@]} -gt 0 ]; then
 fi
 
 [ -f home/_index.md ] && cp home/_index.md content/_index.md
-
-mkdir -p content/changelog
-changelog_title=$(grep -m1 -E '^# ' src/CHANGELOG.md | sed -E 's/^#[[:space:]]+//; s/[[:space:]]+$//' || true)
-{ front_matter "${changelog_title:-Changelog}" 1000 CHANGELOG.md "Every object0 release and what changed."; strip_comments src/CHANGELOG.md; } > content/changelog/_index.md
-
-[ -d src/docs/brand ] && find src/docs/brand -maxdepth 1 -type f ! -name '*.md' -exec cp {} static/brand/ \;
-[ -f src/docs/brand/icon-512.png ] && cp src/docs/brand/icon-512.png assets/brand/
 
 # This repo's commit, only when this folder is the top of its own checkout (not a copy inside
 # another repo, as in the tests' temp dirs).
