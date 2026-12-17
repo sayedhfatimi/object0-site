@@ -1,0 +1,21 @@
+{{- $logoPath := .Site.Params.navbar.logo.path | default "images/logo.svg" -}}
+{{- $logoLink := .Site.Params.navbar.logo.link | default .Site.Home.RelPermalink -}}
+{{- $logoWidth := .Site.Params.navbar.logo.width | default "20" -}}
+{{- $logoHeight := .Site.Params.navbar.logo.height | default "20" -}}
+{{- $logoDarkPath := .Site.Params.navbar.logo.dark | default $logoPath -}}
+
+{{- /* object0: the title and the latest-version badge share one group, which takes the margin */}}
+<div class="hx:flex hx:items-center hx:ltr:mr-auto hx:rtl:ml-auto">{{/* object0 */}}
+<a class="hx:flex hx:items-center hx:hover:opacity-75" href="{{ $logoLink }}">{{/* object0: the margin moved to the group */}}
+  {{- $displayTitle := (.Site.Params.navbar.displayTitle | default true) }}
+  {{- if (.Site.Params.navbar.displayLogo | default true) }}
+    <img class="hx:mr-2 hx:block hx:dark:hidden" src="{{ $logoPath | relURL }}" alt="{{ cond $displayTitle `Logo` .Site.Title }}" height="{{ $logoHeight }}" width="{{ $logoWidth }}" />
+    <img class="hx:mr-2 hx:hidden hx:dark:block" src="{{ $logoDarkPath | relURL }}" alt="{{ cond $displayTitle `Dark Logo` .Site.Title }}" height="{{ $logoHeight }}" width="{{ $logoWidth }}" />
+  {{- end }}
+  {{- if $displayTitle }}
+    <span class="hx:mr-2 hx:font-extrabold hx:inline hx:select-none">{{- .Site.Title -}}</span>
+  {{- end }}
+</a>
+{{- /* object0: the latest release's version, filled in and shown by assets/js/site.ts (hidden until then, and without JavaScript) */}}
+<a id="o0-version" class="o0-version" href="https://github.com/sayedhfatimi/object0/releases/latest" target="_blank" rel="noopener noreferrer" hidden></a>{{/* object0 */}}
+</div>{{/* object0 */}}

@@ -207,7 +207,47 @@ describe("build", () => {
       );
       expect(home).toContain(footer);
       expect(home).toContain("site <code>unknown</code>"); // a temp copy isn't a checkout
-      expect(home).toContain("A Valeon project");
+      expect(home).toContain(
+        `<a href="https://github.com/sayedhfatimi/object0/issues" target="_blank" rel="noreferrer">Issues</a>`,
+      );
+      expect(home).toMatch(/© \d{4} Sayed Hamid Fatimi/);
+      expect(home).not.toContain("Valeon");
+
+      // the homepage: the old landing's sections, the Downloads cards with their no-JavaScript
+      // links, the AUR card, and the script that fills the cards and the navbar badge
+      for (const id of ["providers", "features", "security", "downloads"])
+        expect(home).toContain(`<section id="${id}" class="o0-section">`);
+      for (const platform of ["macOS", "Linux", "Windows"])
+        expect(home).toContain(
+          `<div class="o0-platform" data-platform="${platform}">`,
+        );
+      expect(
+        home.match(
+          /<a class="o0-dl" href="https:\/\/github.com\/sayedhfatimi\/object0\/releases\/latest"[^>]*>View release assets<\/a>/g,
+        ),
+      ).toHaveLength(6);
+      expect(home).toContain("yay -S object0-bin");
+      expect(home).toContain(
+        `href="https://aur.archlinux.org/packages/object0-bin"`,
+      );
+      expect(home).toContain(
+        `<a id="o0-version" class="o0-version" href="https://github.com/sayedhfatimi/object0/releases/latest" target="_blank" rel="noopener noreferrer" hidden></a>`,
+      );
+      const script = home.match(
+        /<script defer src="(\/js\/site\.[0-9a-f]+\.js)" integrity="sha256-[^"]+"><\/script>/,
+      );
+      expect(script).not.toBeNull();
+      const bundle = pub(script?.[1] ?? "missing");
+      expect(bundle).toContain(
+        "api.github.com/repos/sayedhfatimi/object0/releases/latest",
+      );
+      expect(bundle).toContain("object0-platform-downloads");
+      // no analytics without HUGO_ANALYTICS=true
+      expect(home).not.toContain("rybbit");
+      // every internal link of the homepage and the docs resolves
+      const links = checkLinks(join(site, "public"));
+      expect(links.out).toStartWith("ok:");
+      expect(links.code).toBe(0);
 
       const check = pub("getting-started/install/index.html");
       expect(check).toContain(
@@ -398,6 +438,36 @@ describe("descriptions", () => {
       expect(cut.length).toBeLessThanOrEqual(200);
     },
     { timeout: 60_000 },
+  );
+});
+
+describe("analytics", () => {
+  test(
+    "the Rybbit snippet is on every page only when HUGO_ANALYTICS is true",
+    () => {
+      const repo = fixtureRepo({ "docs/sync.md": "# Grants\n" });
+      const snippet = `<script src="https://rybbit.ltd4.dev/api/script.js" data-site-id="7dcfb0fc0ef5" defer></script>`;
+      for (const [value, present] of [
+        ["true", true],
+        ["", false],
+        ["1", false],
+        ["false", false],
+      ] as const) {
+        const { code, out, site } = build({
+          O0_REF: "main",
+          O0_REPO: repo,
+          HUGO_ANALYTICS: value,
+        });
+        expect(out).not.toContain("ERROR");
+        expect(code).toBe(0);
+        for (const path of ["index.html", "sync/index.html"]) {
+          const html = readFileSync(join(site, "public", path), "utf8");
+          expect(html.includes(snippet)).toBe(present);
+          expect(html).not.toContain("cloudflareinsights");
+        }
+      }
+    },
+    { timeout: 120_000 },
   );
 });
 
