@@ -10,8 +10,8 @@ toc: false
 <div class="o0-hero">
 
 <h1 class="o0-hero-lockup">
-  <img class="hx:block hx:dark:hidden" src="/brand/object0.svg" alt="object0" width="378" height="120">
-  <img class="hx:hidden hx:dark:block" src="/brand/object0.on-dark.svg" alt="object0" width="378" height="120">
+  <img class="hx:block hx:dark:hidden" src="/brand/object0.svg" alt="object0, a Valeon project" width="378" height="120">
+  <img class="hx:hidden hx:dark:block" src="/brand/object0.on-dark.svg" alt="object0, a Valeon project" width="378" height="120">
 </h1>
 
 <div class="o0-hero-lead">
