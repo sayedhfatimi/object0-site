@@ -1,1 +1,18 @@
-{}
+{
+  "getting-started.md": { "title": "Get started", "weight": 10 },
+  "providers.md": { "title": "Providers", "weight": 20 },
+  "security.md": { "title": "Security model", "weight": 30 },
+  "browsing-and-transfers.md": {
+    "title": "Browsing and transfers",
+    "weight": 40
+  },
+  "sync.md": { "title": "Sync", "weight": 50 },
+  "sharing.md": { "title": "Sharing", "weight": 60 },
+  "jobs.md": { "title": "Jobs", "weight": 70 },
+  "keyboard-shortcuts.md": { "title": "Keyboard shortcuts", "weight": 80 },
+  "settings.md": { "title": "Settings", "weight": 90 },
+  "appearance.md": { "title": "Appearance", "weight": 100 },
+  "tray-and-window.md": { "title": "Tray and window", "weight": 110 },
+  "updates.md": { "title": "Updates", "weight": 120 },
+  "troubleshooting.md": { "title": "Troubleshooting", "weight": 130 }
+}

@@ -193,7 +193,10 @@
   text-align: center;
   color: var(--hx-color-gray-600);
 }
-.o0-source a {
+/* links in running text: the source line, the providers lead and the closing "Read the docs" */
+.o0-source a,
+.o0-section-lead a,
+.o0-docs-cta a {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -213,16 +216,16 @@
   text-decoration: underline;
 }
 
-/* the outlined buttons: the second hero button, and the standalone and AUR links (unlayered, so
+/* the outlined buttons: every hero button after the first, and the standalone and AUR links (unlayered, so
    they beat the theme's utilities) */
 .o0-dl-outline,
-.o0-ctas p > :last-child {
+.o0-ctas p > :not(:first-child) {
   background: transparent;
   color: inherit;
   box-shadow: inset 0 0 0 1px var(--hx-color-gray-300);
 }
 .o0-dl-outline:hover,
-.o0-ctas p > :last-child:hover {
+.o0-ctas p > :not(:first-child):hover {
   background: transparent;
   box-shadow: inset 0 0 0 1px
     hsl(var(--primary-hue) var(--primary-saturation) 45%);
@@ -252,6 +255,6 @@
   border-color: var(--hx-color-neutral-800);
 }
 .dark .o0-dl-outline,
-.dark .o0-ctas p > :last-child {
+.dark .o0-ctas p > :not(:first-child) {
   box-shadow: inset 0 0 0 1px var(--hx-color-neutral-700);
 }
