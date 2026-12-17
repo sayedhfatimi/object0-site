@@ -1,0 +1,23 @@
+{{- /* /llms.txt (llmstxt.org): the site, a summary, then every docs page: a markdown link and the
+       first sentence of its description, grouped by section in nav.json order (page weights).
+       The homepage is a marketing page of shortcodes, so it is not listed; its description is the
+       summary. */ -}}
+# {{ site.Title }}
+
+> {{ site.Params.description }}
+
+For agents: object0 is a desktop app (Linux, macOS, Windows), not a library; there is no package to import. People install it from the downloads on {{ "/" | absURL }} (the latest GitHub release: https://github.com/sayedhfatimi/object0/releases/latest) or, on Arch Linux, the AUR package `object0-bin`. The pages below are its user documentation. Every page has a markdown copy at the same address plus `index.md`.
+
+Every page is plain markdown at the link below; all of them in one file: {{ "llms-full.txt" | absURL }}
+{{- $group := "" -}}
+{{- range $p := sort (where site.Pages "Kind" "in" (slice "page" "section")) "Weight" -}}
+  {{- $heading := cond (eq $p.Section "") "Docs" $p.CurrentSection.Title -}}
+  {{- if ne $heading $group }}
+
+## {{ $heading }}
+{{ $group = $heading -}}
+  {{- end -}}
+  {{- with $p.OutputFormats.Get "markdown" }}
+- [{{ $p.Title }}]({{ .Permalink }}): {{ $p.Description | plainify | replaceRE `^(.+?[.!?])(\s.*)?$` "$1" }}
+  {{- end -}}
+{{- end }}
