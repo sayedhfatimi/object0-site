@@ -81,16 +81,18 @@ timeout = "120s"
 
 [params]
   description = "A free and open-source desktop S3 bucket manager. Manage AWS S3, Cloudflare R2, DigitalOcean Spaces, MinIO, Backblaze B2, Google Cloud Storage and any S3-compatible provider from one app."
-  # the link preview for every page (og:image, twitter:image): the logo, as on the old site
-  images = ["brand/logo.png"]
+  # the link preview for every page (og:image, twitter:image), 1200×630, rendered from
+  # valeon-figures. Hextra uses only the first site-level image, so the light card isn't listed.
+  images = ["brand/object0-og-dark.png"]
   displayUpdatedDate = false
   [params.navbar]
-    displayTitle = true
+    displayTitle = false # the lockup carries the name
     displayLogo = true
     width = "wide"
     [params.navbar.logo]
-      path = "brand/icon-512.png"
-      width = 32
+      path = "brand/object0-compact.svg"
+      dark = "brand/object0-compact.on-dark.svg"
+      width = 101 # the compact lockup is 302.28×96
       height = 32
   [params.page]
     width = "wide"
