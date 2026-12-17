@@ -1,5 +1,5 @@
-// Every docs page the homepage (home/_index.md) and the navbar (hugo.toml's site-relative menu
-// entries: Docs) link to
+// Every docs page that the homepage (home/_index.md) and the navbar (hugo.toml's site-relative
+// menu entries, such as Docs) link to
 // has an entry in nav.json, so a page renamed or dropped in object0's docs/ fails here, by name,
 // before a build's link check does. The #fragments are not checked here: only a build of a real
 // object0 ref with docs/ can (ci.yml once object0 main or v2.0.0 has the docs; a local build of
