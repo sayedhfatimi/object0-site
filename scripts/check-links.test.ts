@@ -1,4 +1,5 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+
 import {
   cpSync,
   existsSync,
@@ -10,6 +11,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+
+// Fixture builds and resolve-version runs spawn git, curl and Hugo: on a loaded machine they can
+// take longer than bun's default 5 seconds (bunfig.toml's [test] timeout isn't read by bun 1.4).
+setDefaultTimeout(30_000);
 
 const root = join(import.meta.dir, "..");
 const temps: string[] = [];

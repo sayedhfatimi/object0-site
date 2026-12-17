@@ -3,10 +3,21 @@
 // itself is what's tested: a run from any ref but master deploys nothing (a manual dispatch from
 // a branch would otherwise put that branch's templates in production), and a scheduled run
 // deploys only with AUTO_DEPLOY=true.
-import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+// Fixture builds and resolve-version runs spawn git, curl and Hugo: on a loaded machine they can
+// take longer than bun's default 5 seconds (bunfig.toml's [test] timeout isn't read by bun 1.4).
+setDefaultTimeout(30_000);
 
 const root = join(import.meta.dir, "..");
 const temps: string[] = [];
@@ -25,7 +36,7 @@ const workflow = Bun.YAML.parse(
 ) as {
   jobs: {
     check: { steps: Step[]; outputs: Record<string, string> };
-    deploy: { if?: string; needs?: string; environment?: unknown };
+    deploy: { if?: string; needs?: string };
   };
 };
 const step = workflow.jobs.check.steps.find((s) => s.id === "switch");
@@ -88,31 +99,6 @@ describe("deploy.yml's switch step", () => {
     );
   });
 
-  test("every job that reads CLOUDFLARE_API_TOKEN runs in the production environment", () => {
-    // The token lives only in the `production` environment, whose deployment branches are
-    // limited to master: a job outside it can't read the token, whatever its workflow file says.
-    const files = ["deploy.yml", "preview.yml", "ci.yml"];
-    const users: string[] = [];
-    for (const file of files) {
-      const text = readFileSync(join(root, ".github/workflows", file), "utf8");
-      const jobs = (
-        Bun.YAML.parse(text) as {
-          jobs: Record<string, { environment?: unknown }>;
-        }
-      ).jobs;
-      for (const [name, job] of Object.entries(jobs)) {
-        if (!JSON.stringify(job).includes("secrets.CLOUDFLARE_API_TOKEN"))
-          continue;
-        users.push(`${file}:${name}`);
-        expect([`${file}:${name}`, job.environment]).toEqual([
-          `${file}:${name}`,
-          "production",
-        ]);
-      }
-    }
-    expect(users).toEqual(["deploy.yml:deploy", "preview.yml:preview"]);
-  });
-
   test("a push to master or a dispatch on master may deploy, whatever AUTO_DEPLOY is", () => {
     for (const EVENT of ["push", "workflow_dispatch"])
       for (const AUTO_DEPLOY of ["", "true"]) {
@@ -155,5 +141,52 @@ describe("deploy.yml's switch step", () => {
       expect(output).toBe("on=false\n");
       expect(summary).toContain("auto-deploy is off");
     }
+  });
+});
+
+describe("the Cloudflare token", () => {
+  // The token lives only in the `production` environment, whose deployment branches are limited
+  // to master: a job outside it can't read the token, whatever its workflow file says. Every
+  // workflow file is scanned, for any way of reading the secret.
+  // matched against JSON.stringify'd YAML, where a " in secrets["…"] is escaped as \"
+  const READS_TOKEN = /secrets\s*(\.\s*|\[\s*\\?['"])CLOUDFLARE_API_TOKEN/;
+  const dir = join(root, ".github/workflows");
+  const files = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f));
+
+  test("is read only by jobs in the production environment, never at workflow level", () => {
+    const users: string[] = [];
+    for (const file of files) {
+      const parsed = Bun.YAML.parse(readFileSync(join(dir, file), "utf8")) as {
+        env?: unknown;
+        jobs: Record<string, { environment?: unknown }>;
+      };
+      // a workflow-level env would hand the token to every job
+      expect([
+        file,
+        READS_TOKEN.test(JSON.stringify(parsed.env ?? {})),
+      ]).toEqual([file, false]);
+      for (const [name, job] of Object.entries(parsed.jobs)) {
+        if (!READS_TOKEN.test(JSON.stringify(job))) continue;
+        users.push(`${file}:${name}`);
+        expect([`${file}:${name}`, job.environment]).toEqual([
+          `${file}:${name}`,
+          "production",
+        ]);
+      }
+    }
+    expect(users.sort()).toEqual(["deploy.yml:deploy", "preview.yml:preview"]);
+  });
+
+  test("the pattern catches every spelling of the secret", () => {
+    // `${{ … }}`, as a workflow spells an expression
+    const expr = (inner: string) => ["$", "{{ ", inner, " }}"].join("");
+    for (const inner of [
+      "secrets.CLOUDFLARE_API_TOKEN",
+      "secrets['CLOUDFLARE_API_TOKEN']",
+      'secrets["CLOUDFLARE_API_TOKEN"]',
+    ])
+      for (const text of [expr(inner), JSON.stringify({ T: expr(inner) })])
+        expect(READS_TOKEN.test(text)).toBe(true);
+    expect(READS_TOKEN.test(expr("vars.CLOUDFLARE_ACCOUNT_ID"))).toBe(false);
   });
 });
