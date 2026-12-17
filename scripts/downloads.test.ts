@@ -364,3 +364,55 @@ describe("resolving against the API", () => {
     expect(empty.data).toEqual({}); // a failure isn't cached: the badge just doesn't show
   });
 });
+
+describe("only https links reach the page", () => {
+  const now = 1_000_000_000_000;
+
+  test("an asset or release page that isn't https is dropped or replaced", () => {
+    const got = fromGithubRelease({
+      html_url: "javascript:alert(1)",
+      assets: [
+        {
+          name: "object0_2.0.0_linux_x64_installer.deb",
+          browser_download_url: "javascript:alert(1)",
+        },
+        {
+          name: "object0_2.0.0_linux_x64_installer.rpm",
+          browser_download_url: "http://example.invalid/x.rpm",
+        },
+      ],
+    });
+    expect(got).toEqual(fallbackDownloads(LATEST_RELEASE_PAGE));
+  });
+
+  test("a cached link or badge URL that isn't https is ignored", () => {
+    const bad = { label: "x", href: "javascript:alert(1)" };
+    const platforms = fallbackDownloads();
+    platforms.Linux.installers = [bad];
+    const store = memory({
+      [DOWNLOADS_CACHE_KEY]: JSON.stringify({ platforms, timestamp: now }),
+      [RELEASE_CACHE_KEY]: JSON.stringify({
+        version: "v2.0.0",
+        url: "javascript:alert(1)",
+        timestamp: now,
+      }),
+    });
+    expect(readCachedDownloads(store, now)).toBeNull();
+    expect(readCachedRelease(store, now)).toBeNull();
+  });
+
+  test("a badge whose html_url isn't https links the latest release page", async () => {
+    const got = await resolveRelease(
+      memory(),
+      async () => ({ tag_name: "v2.0.0", html_url: "javascript:alert(1)" }),
+      now,
+    );
+    expect(got).toEqual({ version: "v2.0.0", url: LATEST_RELEASE_PAGE });
+    const missing = await resolveRelease(
+      memory(),
+      async () => ({ tag_name: "v2.0.0" }),
+      now,
+    );
+    expect(missing).toEqual({ version: "v2.0.0", url: LATEST_RELEASE_PAGE });
+  });
+});
