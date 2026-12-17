@@ -9,10 +9,12 @@
 #                       that are only an HTML comment are dropped (see strip_comments). A ref with
 #                       no docs/ or no page in it fails.
 #   content/_index.md   the homepage, from home/_index.md when the site has one
+#   content/changelog/  CHANGELOG.md, titled by its first `# heading`; a ref without it fails
+#                       (every object0 release from v2.0.0 has one, and production builds nothing
+#                       older)
 #   data/build.json     { ref, version (package.json at the ref), commit, siteCommit (this repo's
 #                       HEAD, "unknown" outside a git checkout of it), builtAt (UTC date) }
-# object0 has no CHANGELOG.md (its release notes are on GitHub Releases, which the navbar links),
-# and the brand files (static/brand/, static/favicon.ico, static/logo.png) are committed in this repo.
+# The brand files (static/brand/, static/favicon.ico, static/logo.png) are committed in this repo.
 #   O0_REF  the ref src/ was cloned at (required)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -108,6 +110,14 @@ if [ "$pages" -eq 0 ]; then
 fi
 
 [ -f home/_index.md ] && cp home/_index.md content/_index.md
+
+if [ ! -f src/CHANGELOG.md ]; then
+  echo "error: object0 $O0_REF has no CHANGELOG.md (every release from v2.0.0 has one)" >&2
+  exit 1
+fi
+mkdir -p content/changelog
+changelog_title=$(grep -m1 -E '^# ' src/CHANGELOG.md | sed -E 's/^#[[:space:]]+//; s/[[:space:]]+$//' || true)
+{ front_matter "${changelog_title:-Changelog}" 1000 CHANGELOG.md "Every object0 release and what changed."; strip_comments src/CHANGELOG.md; } > content/changelog/_index.md
 
 # This repo's commit, only when this folder is the top of its own checkout (not a copy inside
 # another repo, as in the tests' temp dirs).

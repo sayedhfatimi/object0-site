@@ -1,5 +1,5 @@
 # object0.dev on Hugo + Hextra v0.13.0. The docs are built, not written here:
-# scripts/prepare-content.sh fills content/ from an object0 ref (docs/); the homepage is home/_index.md.
+# scripts/prepare-content.sh fills content/ from an object0 ref (docs/, CHANGELOG.md); the homepage is home/_index.md.
 baseURL = "https://object0.dev/"
 title = "object0"
 # the theme (themes/hextra) is imported under [module] below
@@ -130,8 +130,8 @@ timeout = "120s"
     url = "/#downloads"
     weight = 2
   [[menu.main]]
-    name = "Releases"
-    url = "https://github.com/sayedhfatimi/object0/releases"
+    name = "Changelog"
+    url = "/changelog/" # object0's CHANGELOG.md at the built ref (prepare-content.sh)
     weight = 3
   [[menu.main]]
     name = "Search"

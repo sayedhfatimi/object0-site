@@ -1,8 +1,9 @@
 # Checks every push and pull request: Biome, the tests (link checker, downloads module, builds,
 # resolve-version), the Worker config (a wrangler dry run, no credentials), and a build of the tag
 # production would deploy now (object0's latest GitHub release) through the link check. While
-# that release is below v2.0.0, the first with docs/ (resolve-version.sh exits 3), the build is of
-# object0 main instead, with a notice; it switches to the tag by itself once v2.0.0 is out.
+# that release is below v2.0.0, the first with docs/ and CHANGELOG.md (resolve-version.sh exits 3),
+# the build is of object0 main instead, with a notice, and fails while main lacks either; it
+# switches to the tag by itself once v2.0.0 is out.
 # Any other resolve-version failure (releases API error, no tag) fails the run.
 name: ci
 

@@ -197,6 +197,23 @@ describe("build", () => {
           "The code is [`x.ts`](../../src-tauri/src/x.ts). Install as in [the README](../../README.md#install); see [the licence](../../LICENSE), [time limits](../sync.md#time-limits), [the section](README.md).",
           "",
         ].join("\n"),
+        "CHANGELOG.md": [
+          "# Changelog",
+          "",
+          "<!-- entries before 2.0.0 were written later -->",
+          "## 2.0.0 — 2026-12-17",
+          "",
+          "### Added",
+          "",
+          "- Docs at object0.dev: [sync](docs/sync.md#time-limits), [get started](docs/getting-started/README.md); see [the README](README.md).",
+          "",
+          "## 1.5.0 — 2026-11-01",
+          "",
+          "### Fixed",
+          "",
+          "- A fix.",
+          "",
+        ].join("\n"),
       });
       const { code, out, site } = build({
         O0_REF: "main",
@@ -304,12 +321,35 @@ describe("build", () => {
         "https://github.com/sayedhfatimi/object0/edit/main/docs/sync.md",
       );
 
-      // object0 has no CHANGELOG.md (release notes live on GitHub Releases): no changelog page,
-      // and the navbar links the releases instead
-      expect(existsSync(join(site, "public/changelog"))).toBe(false);
-      expect(home).toContain(
-        `href="https://github.com/sayedhfatimi/object0/releases"`,
+      // the changelog: CHANGELOG.md at the ref, titled by its first heading, with its links
+      // resolved from the repo root (docs/ → the page, anything else → GitHub at the ref), its
+      // comment lines dropped, its edit link on CHANGELOG.md and its own description
+      const changelog = pub("changelog/index.html");
+      expect(changelog).toContain("<title>Changelog – object0</title>");
+      expect(changelog).toContain(`id="200--2026-12-17"`);
+      expect(changelog).toContain(`href="/sync/#time-limits"`);
+      expect(changelog).toContain(`href="/getting-started/"`);
+      expect(changelog).toContain(
+        `href="https://github.com/sayedhfatimi/object0/blob/main/README.md"`,
       );
+      expect(changelog).not.toContain("written later");
+      expect(changelog).toContain(
+        "https://github.com/sayedhfatimi/object0/edit/main/CHANGELOG.md",
+      );
+      expect(changelog).toContain(
+        `<meta name="description" content="Every object0 release and what changed." />`,
+      );
+      // the navbar links it in place of GitHub Releases; the footer keeps a Releases link
+      const releases = `href="https://github.com/sayedhfatimi/object0/releases"`;
+      for (const html of [home, changelog]) {
+        const [top = "", bottom = ""] = html.split("<footer");
+        // the navbar's link (desktop: md:inline-flex), not the sidebar's section entry
+        expect(top).toMatch(
+          /<a\s+title=""\s+href="\/changelog\/"[^>]*hx:md:inline-flex[^>]*>\s*<span[^>]*>Changelog<\/span>/,
+        );
+        expect(top).not.toContain(releases);
+        expect(bottom).toContain(releases);
+      }
 
       // the brand files are the site's own (static/), rendered from valeon-figures
       // and copied byte for byte, not the ref's
@@ -416,6 +456,52 @@ describe("build", () => {
         });
         expect(code).not.toBe(0);
         expect(out).toContain("no docs pages");
+      }
+    },
+    { timeout: 60_000 },
+  );
+
+  test(
+    "a ref without CHANGELOG.md fails the build, by name",
+    () => {
+      const { code, out, site } = build({
+        O0_REF: "main",
+        O0_REPO: fixtureRepo({
+          "docs/sync.md": "# Grants\n",
+          "CHANGELOG.md": null,
+        }),
+      });
+      expect(code).not.toBe(0);
+      expect(out).toContain("object0 main has no CHANGELOG.md");
+      expect(existsSync(join(site, "public/index.html"))).toBe(false);
+    },
+    { timeout: 60_000 },
+  );
+
+  test(
+    "the changelog page is titled by CHANGELOG.md's first heading, else 'Changelog'",
+    () => {
+      for (const [contents, title] of [
+        [
+          "Intro line\n\n# Release history\n\n## 2.0.0\n\n# Later\n",
+          "Release history",
+        ],
+        ["## 2.0.0 — 2026-12-17\n\n- A change.\n", "Changelog"],
+      ] as const) {
+        const { code, out, site } = build({
+          O0_REF: "main",
+          O0_REPO: fixtureRepo({
+            "docs/sync.md": "# Grants\n",
+            "CHANGELOG.md": contents,
+          }),
+        });
+        expect(out).not.toContain("ERROR");
+        expect(code).toBe(0);
+        const html = readFileSync(
+          join(site, "public/changelog/index.html"),
+          "utf8",
+        );
+        expect(html).toContain(`<title>${title} – object0</title>`);
       }
     },
     { timeout: 60_000 },
@@ -666,7 +752,12 @@ describe("pages for AI coding assistants", () => {
         "> A free and open-source desktop S3 bucket manager.",
       );
       const entries = lines.filter((line) => line.startsWith("- ["));
-      const pages = ["getting-started", "getting-started/install", "sync"];
+      const pages = [
+        "getting-started",
+        "getting-started/install",
+        "sync",
+        "changelog",
+      ];
       expect(entries).toHaveLength(pages.length);
       // the title is nav.json's, not the page's own heading
       expect(llms).toContain(
@@ -682,8 +773,11 @@ describe("pages for AI coding assistants", () => {
 
       // llms-full.txt: every title, in nav order, no homepage shortcodes
       const full = pub("llms-full.txt");
-      const at = ["Get started", "Buckets", "Housekeeping"].map((t) =>
-        full.indexOf(`\ntitle: "${t}"\nurl: https://object0.dev/`),
+      expect(llms).toContain(
+        "\n## Changelog\n\n- [Changelog](https://object0.dev/changelog/index.md): Every object0 release and what changed.",
+      );
+      const at = ["Get started", "Buckets", "Housekeeping", "Changelog"].map(
+        (t) => full.indexOf(`\ntitle: "${t}"\nurl: https://object0.dev/`),
       );
       expect(at.every((i) => i > 0)).toBe(true);
       expect(at).toEqual([...at].sort((a, b) => a - b));
@@ -767,11 +861,21 @@ function git(repo: string, ...args: string[]): string {
 }
 
 /** A one-commit git repo (branch `main`) shaped like object0, plus `files`. */
-function fixtureRepo(files: Record<string, string>, version = "9.9.9"): string {
-  const repo = fixture({
+function fixtureRepo(
+  files: Record<string, string | null>,
+  version = "9.9.9",
+): string {
+  const all: Record<string, string | null> = {
     "package.json": `{ "version": "${version}" }\n`,
+    "CHANGELOG.md": "# Changelog\n",
     ...files,
-  });
+  };
+  // a null leaves the file out (CHANGELOG.md, which every object0 ref from v2.0.0 has)
+  const repo = fixture(
+    Object.fromEntries(
+      Object.entries(all).filter((e): e is [string, string] => e[1] !== null),
+    ),
+  );
   git(repo, "init", "--quiet", "--initial-branch=main");
   git(repo, "add", ".");
   git(repo, "commit", "--quiet", "-m", "fixture");
