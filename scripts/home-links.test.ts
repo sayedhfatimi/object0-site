@@ -1,4 +1,5 @@
-// Every docs page the homepage (home/_index.md) and the navbar (hugo.toml's Docs entry) link to
+// Every docs page the homepage (home/_index.md) and the navbar (hugo.toml's site-relative menu
+// entries: Docs) link to
 // has an entry in nav.json, so a page renamed or dropped in object0's docs/ fails here, by name,
 // before a build's link check does. The #fragments are not checked here: only a build of a real
 // object0 ref with docs/ can (ci.yml once object0 main or v2.0.0 has the docs; a local build of
@@ -24,7 +25,7 @@ test("the homepage's and navbar's docs links are pages in nav.json", () => {
   const links = [
     ...home.matchAll(/(?:link|href)="(\/[^"]*)"/g),
     ...home.matchAll(/\]\((\/[^)\s]*)\)/g), // markdown links, should the copy gain any
-    ...read("hugo.toml").matchAll(/pageRef = "(\/[^"]*)"/g),
+    ...read("hugo.toml").matchAll(/(?:pageRef|url) = "(\/[^"]*)"/g),
   ]
     .map((m) => m[1] ?? "")
     // the site's own files and the homepage itself are not docs pages

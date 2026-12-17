@@ -121,7 +121,7 @@ timeout = "120s"
 [menu]
   [[menu.main]]
     name = "Docs"
-    pageRef = "/getting-started"
+    url = "/getting-started/" # a url, not a pageRef: Hextra writes a pageRef without the slash, a redirect
     weight = 1
   [[menu.main]]
     name = "Downloads"

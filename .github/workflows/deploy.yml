@@ -6,8 +6,8 @@
 #     and https://object0.dev/version.txt isn't already the release's version (anything else
 #     there, a 404 or another page before cutover, means "deploy"). This is how a new object0
 #     release reaches the site without a push here;
-#   - pushes to master (theme, template, homepage and script changes) and workflow_dispatch:
-#     always deploy.
+#   - pushes to master (theme, template, homepage and script changes) and workflow_dispatch on
+#     master: always deploy. A dispatch from any other branch or tag deploys nothing.
 # While object0's latest release is below v2.0.0, the first with docs/ (resolve-version.sh exits
 # 3), a run deploys nothing and ends green, with "no docs release yet" in the job summary and a
 # warning. The first deploy is of v2.0.0.
@@ -41,13 +41,24 @@ jobs:
       tag: ${{ steps.version.outputs.tag }}
       version: ${{ steps.version.outputs.version }}
     steps:
-      - name: Auto-deploy switch (scheduled runs)
+      # Production deploys only from master: a manual dispatch from another branch (or a tag)
+      # would otherwise put that ref's templates live. Scheduled runs (always on master) also need
+      # AUTO_DEPLOY. scripts/deploy-switch.test.ts runs this script.
+      - name: Deploy switch (master only; scheduled runs need AUTO_DEPLOY)
         id: switch
         env:
           EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
           AUTO_DEPLOY: ${{ vars.AUTO_DEPLOY }}
         run: |
-          if [ "$EVENT" = schedule ] && [ "$AUTO_DEPLOY" != true ]; then
+          if [ "$REF" != refs/heads/master ]; then
+            echo "on=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Skipped: not master"
+              echo "This run is on \`$REF\`. Production deploys only from master; use preview.yml to try a branch."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::production deploys only from master; $REF deploys nothing"
+          elif [ "$EVENT" = schedule ] && [ "$AUTO_DEPLOY" != true ]; then
             echo "on=false" >> "$GITHUB_OUTPUT"
             {
               echo "### Skipped: auto-deploy is off"
