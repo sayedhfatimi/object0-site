@@ -8,11 +8,12 @@
    (55%, was 52%), so that text clears WCAG AA 4.5:1 on the page, hover and footer backgrounds:
    light ≥ 4.96:1, dark ≥ 4.92:1.
    The homepage's filled buttons and the version badge are Hextra's own primary-600 (hover 700),
-   derived from --primary-hue and --primary-saturation like its hero button: white text on the
-   deep green is 9.73:1 in light mode; on the dark mode gold white is only 2.12:1, so the text
-   there is --valeon-bg (8.10:1, 6.63:1 on hover), Hextra's filled hero button included. Grey
-   text is gray-600 on the light page (6.32:1) and gray-400 on the dark one (7.15:1); the "0" of
-   the headline is primary-500 (8.00:1 / 9.00:1).
+   derived from --primary-hue and --primary-saturation, with --hx-color-white text, as its filled
+   hero button has: that is --valeon-bg, so the light page colour on the deep green (9.02:1,
+   10.41:1 on hover) and the dark page colour on the gold (8.10:1, 6.63:1 on hover; white there
+   would be 2.12:1). Grey text is gray-600 on the light page (6.32:1) and gray-400 on the dark
+   one (7.15:1); the "0" of the headline and the outlined buttons' hover border are primary-500
+   (8.00:1 / 9.00:1).
    Rules for the same element run from low to high specificity (Biome's noDescendingSpecificity). */
 
 :root {
@@ -118,7 +119,7 @@
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.25rem;
-  color: #fff;
+  color: var(--hx-color-white);
   background: var(--hx-color-primary-600);
 }
 .o0-version:hover {
@@ -244,7 +245,7 @@
   font-size: 0.875rem;
   font-weight: 500;
   text-align: center;
-  color: #fff;
+  color: var(--hx-color-white);
   background: var(--hx-color-primary-600);
 }
 .o0-dl:hover {
@@ -325,7 +326,7 @@
 .o0-dl-outline:hover,
 .o0-ctas p > :not(:first-child):hover {
   background: transparent;
-  box-shadow: inset 0 0 0 1px var(--valeon-accent);
+  box-shadow: inset 0 0 0 1px var(--hx-color-primary-500);
 }
 
 /* dark mode */
@@ -352,10 +353,7 @@
 .dark .o0-ctas p > :not(:first-child) {
   box-shadow: inset 0 0 0 1px var(--hx-color-neutral-700);
 }
-/* dark mode: dark text on the gold buttons (white would be 2.12:1); the first hero button is
-   Hextra's, which sets white */
-.dark .o0-version,
-.dark .o0-dl:not(.o0-dl-outline),
-.dark .o0-ctas p > :first-child {
-  color: var(--valeon-bg);
+.dark .o0-dl-outline:hover,
+.dark .o0-ctas p > :not(:first-child):hover {
+  box-shadow: inset 0 0 0 1px var(--hx-color-primary-500);
 }
