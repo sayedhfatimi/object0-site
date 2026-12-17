@@ -10,7 +10,7 @@
 # it from master (any object0 ref can be built from there).
 # The build is told its address (PREVIEW_BASE_URL), so canonical and link-preview URLs, llms.txt
 # and the "Copy page" markdown fetches stay on the preview, and every response carries
-# `X-Robots-Tag: noindex`. No analytics (neither HUGO_ANALYTICS nor HUGO_CF_BEACON_TOKEN is set):
+# `X-Robots-Tag: noindex`. No analytics (HUGO_CF_BEACON_TOKEN isn't set):
 # previews stay out of the site's numbers.
 name: preview
 

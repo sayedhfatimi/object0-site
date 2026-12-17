@@ -192,13 +192,13 @@ describe("the Cloudflare token", () => {
 });
 
 describe("analytics in the workflows", () => {
-  // Only production pages load analytics: deploy.yml's build step is the one place either is set.
-  // Every workflow file is scanned (parsed, so comments don't count) for both names, anywhere:
+  // Only production pages load analytics: deploy.yml's build step is the one place the beacon token
+  // is set. Every workflow file is scanned (parsed, so comments don't count) for its names, anywhere:
   // a workflow-level or job-level env, another step's env, or a `run:` line setting one inline.
   const dir = join(root, ".github/workflows");
   const files = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f));
   const expr = (inner: string) => ["$", "{{ ", inner, " }}"].join("");
-  const NAMES = ["HUGO_CF_BEACON_TOKEN", "CF_BEACON_TOKEN", "HUGO_ANALYTICS"];
+  const NAMES = ["HUGO_CF_BEACON_TOKEN", "CF_BEACON_TOKEN"];
 
   test("are set only on deploy.yml's build from the tag", () => {
     const places: string[] = [];
@@ -223,7 +223,7 @@ describe("analytics in the workflows", () => {
     expect(places).toEqual(["deploy.yml:deploy:Build from the tag"]);
   });
 
-  test("the build from the tag sets both, from the secret and literally", () => {
+  test("the build from the tag sets the beacon token from the secret, and nothing else", () => {
     const parsed = Bun.YAML.parse(
       readFileSync(join(dir, "deploy.yml"), "utf8"),
     ) as {
@@ -233,7 +233,6 @@ describe("analytics in the workflows", () => {
       (s) => s.name === "Build from the tag",
     );
     expect(build?.env).toEqual({
-      HUGO_ANALYTICS: "true",
       HUGO_CF_BEACON_TOKEN: expr("secrets.CF_BEACON_TOKEN"),
     });
   });
