@@ -28,8 +28,14 @@ test("the homepage's and navbar's docs links are pages in nav.json", () => {
     ...read("hugo.toml").matchAll(/(?:pageRef|url) = "(\/[^"]*)"/g),
   ]
     .map((m) => m[1] ?? "")
-    // the site's own files and the homepage itself are not docs pages
-    .filter((link) => !link.startsWith("/brand/") && !/^\/(#.*)?$/.test(link));
+    // the site's own files, the homepage itself and the changelog (CHANGELOG.md, not a docs/
+    // page) are not docs pages
+    .filter(
+      (link) =>
+        !link.startsWith("/brand/") &&
+        !/^\/(#.*)?$/.test(link) &&
+        link !== "/changelog/",
+    );
   expect(links.length).toBeGreaterThan(5);
   const missing = links.filter(
     (link) => !navKeys(link).some((key) => key in nav),
