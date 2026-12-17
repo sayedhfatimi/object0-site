@@ -11,11 +11,11 @@
 # While object0's latest release is below v2.0.0, the first with docs/ (resolve-version.sh exits
 # 3), a run deploys nothing and ends green, with "no docs release yet" in the job summary and a
 # warning. The first deploy is of v2.0.0.
-# Secret: CLOUDFLARE_API_TOKEN, only in the `production` environment (deployment branches: master),
-# which the deploy job runs in, so no other branch's workflow can read it. Variables:
-# CLOUDFLARE_ACCOUNT_ID, AUTO_DEPLOY. The first deploy creates the Worker: create the environment
-# with the secret, and set CLOUDFLARE_ACCOUNT_ID, before it runs (GitHub would create a missing
-# environment on first use, unprotected and empty). The build sets
+# Secret: CLOUDFLARE_API_TOKEN, only in the `cloudflare-production` environment (deployment
+# branches: master), which the deploy job runs in, so no other branch's workflow can read it.
+# Variables: CLOUDFLARE_ACCOUNT_ID, AUTO_DEPLOY. The first deploy creates the Worker: create the
+# environment with the secret, and set CLOUDFLARE_ACCOUNT_ID, before it runs (GitHub would create
+# a missing environment on first use, unprotected and empty). The build sets
 # HUGO_ANALYTICS=true, so only production pages load the Rybbit analytics.
 # AUTO_DEPLOY stays unset until object0.dev serves this Worker: before that the apex never
 # returns the new version.txt, so every scheduled run would redeploy. GitHub disables scheduled
@@ -136,7 +136,7 @@ jobs:
     needs: check
     if: needs.check.outputs.deploy == 'true'
     # CLOUDFLARE_API_TOKEN lives only here; the environment admits master alone
-    environment: production
+    environment: cloudflare-production
     # One deploy at a time. The group lives on this job, not the workflow: GitHub keeps one pending
     # run per group and cancels the older pending one, so a scheduled run that decides not to deploy
     # (this job skipped by its `if:`) must never take the slot and cancel a queued push or dispatch
