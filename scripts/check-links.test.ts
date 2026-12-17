@@ -307,7 +307,7 @@ describe("build", () => {
         `href="https://github.com/sayedhfatimi/object0/releases"`,
       );
 
-      // the brand files are the site's own (static/, assets/brand/), rendered from valeon-figures
+      // the brand files are the site's own (static/), rendered from valeon-figures
       // and copied byte for byte, not the ref's
       for (const file of [
         "brand/object0-compact.svg",
@@ -317,6 +317,7 @@ describe("build", () => {
         "brand/object0-og-dark.png",
         "brand/icon.svg",
         "brand/apple-icon.png",
+        "brand/icon-192.png",
         "favicon.ico",
       ])
         expect([file, existsSync(join(site, "public", file))]).toEqual([
@@ -338,26 +339,25 @@ describe("build", () => {
         /<h1 class="o0-hero-lockup">\s*<img class="hx:block hx:dark:hidden" src="\/brand\/object0\.svg" alt="object0, a Valeon project"[^>]*>\s*<img class="hx:hidden hx:dark:block" src="\/brand\/object0\.on-dark\.svg" alt="object0, a Valeon project"[^>]*>\s*<\/h1>/,
       );
       expect(home.match(/<h1[\s>]/g)).toHaveLength(1);
-      // favicons: the rendered .ico and SVG, the apple icon, and a 192 px PNG resized from the
-      // rendered icon-512
+      // favicons: the rendered .ico, SVG, 192 px PNG and apple icon, linked as they are
       for (const link of [
         `<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />`,
         `<link rel="icon" href="/brand/icon.svg" type="image/svg+xml" />`,
+        `<link rel="icon" href="/brand/icon-192.png" type="image/png" sizes="192x192" />`,
         `<link rel="apple-touch-icon" href="/brand/apple-icon.png" sizes="180x180" />`,
       ])
         expect(home).toContain(link);
-      expect(home).toMatch(
-        /<link rel="icon" href="\/brand\/icon-512_[^"]+\.png" type="image\/png" sizes="192x192" \/>/,
-      );
+      // nothing resized by Hugo
+      expect(home).not.toMatch(/\/brand\/[^"]*_hu_/);
       expect(home).toContain(
         `<meta property="og:image:width" content="1200" />`,
       );
       expect(home).toContain(
         `<meta property="og:image:height" content="630" />`,
       );
-      // the old site's /logo.png serves the new icon
+      // the old site's /logo.png serves the new icon (its hash: brand.test.ts)
       expect(readFileSync(join(site, "public/logo.png"))).toEqual(
-        readFileSync(join(root, "assets/brand/icon-512.png")),
+        readFileSync(join(root, "static/logo.png")),
       );
 
       const data = JSON.parse(

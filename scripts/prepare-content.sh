@@ -12,7 +12,7 @@
 #   data/build.json     { ref, version (package.json at the ref), commit, siteCommit (this repo's
 #                       HEAD, "unknown" outside a git checkout of it), builtAt (UTC date) }
 # object0 has no CHANGELOG.md (its release notes are on GitHub Releases, which the navbar links),
-# and the brand files (static/brand/, assets/brand/) are committed in this repo.
+# and the brand files (static/brand/, static/favicon.ico, static/logo.png) are committed in this repo.
 #   O0_REF  the ref src/ was cloned at (required)
 set -euo pipefail
 cd "$(dirname "$0")/.."
