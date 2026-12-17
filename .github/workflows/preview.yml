@@ -1,8 +1,8 @@
 # Builds the site from any object0 branch or tag and uploads it as a Worker version with the
 # preview alias "docs", served at PREVIEW_URL (a workers.dev Version URL). It never runs
 # `wrangler deploy`, so the live site is untouched. `versions upload` needs the Worker to exist
-# first: the first deploy.yml run that deploys (the push that merges this site, once object0
-# v2.0.0 is out) creates it. A preview is not private: anyone with PREVIEW_URL can read it
+# first: the first deploy.yml run that deploys creates it (the push that merges this site, once
+# object0 v2.0.0 is out and the Cloudflare secret and variable are set; else a manual run after). A preview is not private: anyone with PREVIEW_URL can read it
 # (noindex keeps it out of search), so a preview of main shows unreleased docs to whoever has
 # the address.
 # The build is told its address (PREVIEW_BASE_URL), so canonical and link-preview URLs, llms.txt

@@ -6,7 +6,7 @@ Hugo **v0.171.0** (extended) lives in `.bin/` (not committed), installed by `scr
 
 This site mirrors [convex-objects-site](https://github.com/sayedhfatimi/convex-objects-site) at `6830e92`, renamed for object0, without its API reference layout; a fix there ports here by hand.
 
-Until object0 has a release with these docs (`v2.0.0`), production stays inert: `resolve-version.sh` exits 3 ("no docs release yet"), CI builds object0 `main` instead, and `deploy.yml` deploys nothing. Both switch to the latest release's tag by themselves once `v2.0.0` is GitHub's latest release.
+Until object0 has a release with these docs (`v2.0.0`), production stays inert: `resolve-version.sh` exits 3 ("no docs release yet"), CI builds object0 `main` instead, and `deploy.yml` deploys nothing. Once `v2.0.0` is GitHub's latest release, CI builds its tag by itself; `deploy.yml` deploys it on its next push to `master` or manual run (scheduled runs deploy only once `AUTO_DEPLOY` is `true`, after cutover). The first deploy creates the Worker, so `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` must be set before it runs.
 
 | Path | What it does |
 |---|---|
