@@ -1,9 +1,7 @@
-{{- /* Favicons, rendered from valeon-figures and committed byte for byte: favicon.ico (16, 32 and
-       48 px), the SVG icon and the 180 px apple icon, plus a 192 px PNG that Hugo resizes from the
-       rendered icon-512 (assets/brand/icon-512.png). Replaces Hextra's, which are its own logo. */ -}}
+{{- /* Favicons, rendered from valeon-figures and linked as rendered (never resized here):
+       favicon.ico (16, 32 and 48 px), the SVG icon, the 192 px PNG and the 180 px apple icon.
+       Replaces Hextra's, which are its own logo. scripts/brand.test.ts pins each file's hash. */ -}}
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
 <link rel="icon" href="/brand/icon.svg" type="image/svg+xml" />
-{{- with resources.Get "brand/icon-512.png" }}
-<link rel="icon" href="{{ (.Resize "192x192 png").RelPermalink }}" type="image/png" sizes="192x192" />
-{{- end }}
+<link rel="icon" href="/brand/icon-192.png" type="image/png" sizes="192x192" />
 <link rel="apple-touch-icon" href="/brand/apple-icon.png" sizes="180x180" />
