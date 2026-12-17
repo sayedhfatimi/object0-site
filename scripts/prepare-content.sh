@@ -6,7 +6,8 @@
 #                       and description from the page's first paragraph (see description). A page
 #                       missing from nav.json fails the build; a nav entry without a file is
 #                       skipped. Other files under docs/ (images) are copied as they are. Lines
-#                       that are only an HTML comment are dropped (see strip_comments).
+#                       that are only an HTML comment are dropped (see strip_comments). A ref with
+#                       no docs/ or no page in it fails.
 #   content/_index.md   the homepage, from home/_index.md when the site has one
 #   data/build.json     { ref, version (package.json at the ref), commit, siteCommit (this repo's
 #                       HEAD, "unknown" outside a git checkout of it), builtAt (UTC date) }
@@ -67,7 +68,14 @@ strip_comments() {
        { print }' "$1"
 }
 
+# find runs in a process substitution, where set -e can't see it fail: check docs/ first, and
+# count the pages written, so a ref whose docs/ is missing or empty never builds a homepage-only site
+if [ ! -d src/docs ]; then
+  echo "error: object0 $O0_REF has no docs pages (no docs/ folder)" >&2
+  exit 1
+fi
 missing=()
+pages=0
 while IFS= read -r -d '' file; do
   rel="${file#src/docs/}"
   [ "$rel" = README.md ] && continue
@@ -82,6 +90,7 @@ while IFS= read -r -d '' file; do
     mkdir -p "$(dirname "$dest")"
     title=$(jq -r .title <<<"$entry")
     { front_matter "$title" "$(jq -r .weight <<<"$entry")" "docs/$rel" "$(description "$file" "$title")"; strip_comments "$file"; } > "$dest"
+    pages=$((pages + 1))
   else
     mkdir -p "$(dirname "$dest")"
     cp "$file" "$dest"
@@ -91,6 +100,10 @@ done < <(find src/docs -type f -print0 | sort -z)
 if [ ${#missing[@]} -gt 0 ]; then
   printf 'docs page(s) missing from nav.json (add a title and weight):\n' >&2
   printf '  %s\n' "${missing[@]}" >&2
+  exit 1
+fi
+if [ "$pages" -eq 0 ]; then
+  echo "error: object0 $O0_REF has no docs pages (docs/ holds no page besides README.md)" >&2
   exit 1
 fi
 
