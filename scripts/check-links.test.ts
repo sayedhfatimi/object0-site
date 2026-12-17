@@ -161,6 +161,9 @@ function build(
     env: {
       ...process.env,
       ...(existsSync(pinned) ? { HUGO: pinned } : {}),
+      // no analytics from the caller's shell: a test that wants them passes them
+      HUGO_ANALYTICS: "",
+      HUGO_CF_BEACON_TOKEN: "",
       ...env,
     },
   });
@@ -269,8 +272,9 @@ describe("build", () => {
         "api.github.com/repos/sayedhfatimi/object0/releases/latest",
       );
       expect(bundle).toContain("object0-platform-downloads");
-      // no analytics without HUGO_ANALYTICS=true
+      // no analytics without HUGO_ANALYTICS=true and HUGO_CF_BEACON_TOKEN
       expect(home).not.toContain("rybbit");
+      expect(home).not.toContain("cloudflareinsights");
 
       const check = pub("getting-started/install/index.html");
       expect(check).toContain(
@@ -580,6 +584,45 @@ describe("analytics", () => {
           const html = readFileSync(join(site, "public", path), "utf8");
           expect(html.includes(snippet)).toBe(present);
           expect(html).not.toContain("cloudflareinsights");
+        }
+      }
+    },
+    { timeout: 120_000 },
+  );
+
+  test(
+    "the Cloudflare beacon is on every page only when HUGO_CF_BEACON_TOKEN is set, once, without integrity=",
+    () => {
+      const repo = fixtureRepo({ "docs/sync.md": "# Grants\n" });
+      const beacon = `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "t0ken"}'></script>`;
+      for (const [token, analytics] of [
+        ["t0ken", ""],
+        ["t0ken", "true"],
+        ["", "true"],
+      ] as const) {
+        const { code, out, site } = build({
+          O0_REF: "main",
+          O0_REPO: repo,
+          HUGO_CF_BEACON_TOKEN: token,
+          HUGO_ANALYTICS: analytics,
+        });
+        expect(out).not.toContain("ERROR");
+        expect(code).toBe(0);
+        for (const path of ["index.html", "sync/index.html"]) {
+          const html = readFileSync(join(site, "public", path), "utf8");
+          const tags =
+            html.match(/<script[^>]*cloudflareinsights[^>]*>/g) ?? [];
+          expect([path, token, tags.length]).toEqual([
+            path,
+            token,
+            token ? 1 : 0,
+          ]);
+          if (token) {
+            expect(html).toContain(beacon);
+            expect(tags[0]).not.toContain("integrity=");
+          }
+          // the two are independent: the token never turns Rybbit on, nor off
+          expect(html.includes("rybbit.ltd4.dev")).toBe(analytics === "true");
         }
       }
     },

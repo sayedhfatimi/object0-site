@@ -190,3 +190,51 @@ describe("the Cloudflare token", () => {
     expect(READS_TOKEN.test(expr("vars.CLOUDFLARE_ACCOUNT_ID"))).toBe(false);
   });
 });
+
+describe("analytics in the workflows", () => {
+  // Only production pages load analytics: deploy.yml's build step is the one place either is set.
+  // Every workflow file is scanned (parsed, so comments don't count) for both names, anywhere:
+  // a workflow-level or job-level env, another step's env, or a `run:` line setting one inline.
+  const dir = join(root, ".github/workflows");
+  const files = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f));
+  const expr = (inner: string) => ["$", "{{ ", inner, " }}"].join("");
+  const NAMES = ["HUGO_CF_BEACON_TOKEN", "CF_BEACON_TOKEN", "HUGO_ANALYTICS"];
+
+  test("are set only on deploy.yml's build from the tag", () => {
+    const places: string[] = [];
+    for (const file of files) {
+      const parsed = Bun.YAML.parse(readFileSync(join(dir, file), "utf8")) as {
+        env?: unknown;
+        jobs: Record<
+          string,
+          { env?: unknown; steps?: (Step & { env?: Record<string, string> })[] }
+        >;
+      };
+      const mentions = (value: unknown) =>
+        NAMES.some((n) => JSON.stringify(value ?? {}).includes(n));
+      if (mentions(parsed.env)) places.push(`${file}:env`);
+      for (const [name, job] of Object.entries(parsed.jobs)) {
+        const { steps, ...rest } = job;
+        if (mentions(rest)) places.push(`${file}:${name}`);
+        for (const s of steps ?? [])
+          if (mentions(s)) places.push(`${file}:${name}:${s.name ?? s.id}`);
+      }
+    }
+    expect(places).toEqual(["deploy.yml:deploy:Build from the tag"]);
+  });
+
+  test("the build from the tag sets both, from the secret and literally", () => {
+    const parsed = Bun.YAML.parse(
+      readFileSync(join(dir, "deploy.yml"), "utf8"),
+    ) as {
+      jobs: { deploy: { steps: (Step & { env?: Record<string, string> })[] } };
+    };
+    const build = parsed.jobs.deploy.steps.find(
+      (s) => s.name === "Build from the tag",
+    );
+    expect(build?.env).toEqual({
+      HUGO_ANALYTICS: "true",
+      HUGO_CF_BEACON_TOKEN: expr("secrets.CF_BEACON_TOKEN"),
+    });
+  });
+});
