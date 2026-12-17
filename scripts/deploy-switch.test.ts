@@ -16,11 +16,18 @@ afterAll(() => {
 
 interface Step {
   id?: string;
+  name?: string;
+  if?: string;
   run?: string;
 }
 const workflow = Bun.YAML.parse(
   readFileSync(join(root, ".github/workflows/deploy.yml"), "utf8"),
-) as { jobs: { check: { steps: Step[] } } };
+) as {
+  jobs: {
+    check: { steps: Step[]; outputs: Record<string, string> };
+    deploy: { if?: string; needs?: string };
+  };
+};
 const step = workflow.jobs.check.steps.find((s) => s.id === "switch");
 
 /** Runs the switch step's script; returns its outputs and job summary. */
@@ -31,7 +38,10 @@ function runSwitch(env: { EVENT: string; REF: string; AUTO_DEPLOY: string }) {
   const summary = join(dir, "summary");
   writeFileSync(output, "");
   writeFileSync(summary, "");
-  const run = Bun.spawnSync(["bash", "-e", "-c", step?.run ?? "exit 99"], {
+  // as GitHub runs a `run:` step: bash --noprofile --norc -eo pipefail
+  const script = step?.run ?? "exit 99";
+  const shell = ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c"];
+  const run = Bun.spawnSync([...shell, script], {
     env: {
       PATH: process.env.PATH,
       ...env,
@@ -58,6 +68,24 @@ describe("deploy.yml's switch step", () => {
       REF: expr("github.ref"),
       AUTO_DEPLOY: expr("vars.AUTO_DEPLOY"),
     });
+  });
+
+  test("the switch gates everything after it: every later check step, and the deploy job", () => {
+    const steps = workflow.jobs.check.steps;
+    const after = steps.slice(steps.indexOf(step as Step) + 1);
+    expect(after.length).toBeGreaterThan(0);
+    for (const later of after)
+      expect([later.name, later.if]).toEqual([
+        later.name,
+        "steps.switch.outputs.on == 'true'",
+      ]);
+    expect(workflow.jobs.deploy.needs).toBe("check");
+    expect(workflow.jobs.deploy.if).toBe(
+      "needs.check.outputs.deploy == 'true'",
+    );
+    expect(workflow.jobs.check.outputs.deploy).toBe(
+      ["$", "{{ steps.decide.outputs.deploy }}"].join(""),
+    );
   });
 
   test("a push to master or a dispatch on master may deploy, whatever AUTO_DEPLOY is", () => {
