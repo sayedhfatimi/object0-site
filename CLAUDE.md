@@ -11,3 +11,7 @@ This repo's folder there is **`projects/object0/`**.
 **Specs and implementation plans live in the vault, never in this repo.** This overrides any skill's default location (e.g. superpowers' `docs/superpowers/specs/`).
 
 Changes to this repo's own `CLAUDE.md` are committed and pushed normally, with no version bump or release.
+
+## Working here
+
+bun only (`bun install`, `bun run`, `bunx`), never npm. Run `bun run check` (Biome, then `bun test`) before every commit. See `README.md` for the build, the scripts and the workflows.
