@@ -335,13 +335,13 @@ describe("build", () => {
       );
       // the hero: the full lockup (with "A Valeon project"), a variant per mode, as the page's h1
       expect(home).toMatch(
-        /<h1 class="o0-hero-lockup">\s*<img class="hx:block hx:dark:hidden" src="\/brand\/object0\.svg" alt="object0"[^>]*>\s*<img class="hx:hidden hx:dark:block" src="\/brand\/object0\.on-dark\.svg" alt="object0"[^>]*>\s*<\/h1>/,
+        /<h1 class="o0-hero-lockup">\s*<img class="hx:block hx:dark:hidden" src="\/brand\/object0\.svg" alt="object0, a Valeon project"[^>]*>\s*<img class="hx:hidden hx:dark:block" src="\/brand\/object0\.on-dark\.svg" alt="object0, a Valeon project"[^>]*>\s*<\/h1>/,
       );
       expect(home.match(/<h1[\s>]/g)).toHaveLength(1);
       // favicons: the rendered .ico and SVG, the apple icon, and a 192 px PNG resized from the
       // rendered icon-512
       for (const link of [
-        `<link rel="icon" href="/favicon.ico" sizes="48x48" />`,
+        `<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />`,
         `<link rel="icon" href="/brand/icon.svg" type="image/svg+xml" />`,
         `<link rel="apple-touch-icon" href="/brand/apple-icon.png" sizes="180x180" />`,
       ])
