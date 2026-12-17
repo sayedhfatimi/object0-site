@@ -1,96 +1,9 @@
-/* object0.dev: Hextra in the Valeon palette (from the dev-vault reader's custom.css), plus the
-   homepage and footer. Colours are the Valeon UI tokens (valeon-org ui/src/styles/globals.css),
-   mapped onto the theme's variables: primary = Valeon deep green (light) / gold (dark), the
-   theme's grey and neutral scales re-tinted to Valeon's green-grey, page background = Valeon
-   background.
-   Deviation from the reader: gray-500 / neutral-500 (Hextra's sidebar, TOC, edit-link and
-   breadcrumb text) are darker in light mode (hsl 145 18% 36%, was 45%) and lighter in dark mode
-   (55%, was 52%), so that text clears WCAG AA 4.5:1 on the page, hover and footer backgrounds:
-   light ≥ 4.96:1, dark ≥ 4.92:1. */
-
-:root {
-  --primary-hue: 145deg;
-  --primary-saturation: 54%;
-  --primary-lightness: 22%;
-
-  --valeon-bg: hsl(145 30% 96%);
-  --valeon-accent: hsl(45 56% 51%);
-  --hx-color-white: var(--valeon-bg);
-
-  --hx-color-gray-50: hsl(145 22% 94%);
-  --hx-color-gray-100: hsl(145 20% 92%);
-  --hx-color-gray-200: hsl(145 20% 85%);
-  --hx-color-gray-300: hsl(145 16% 75%);
-  --hx-color-gray-400: hsl(145 12% 60%);
-  --hx-color-gray-500: hsl(145 18% 36%);
-  --hx-color-gray-600: hsl(145 20% 32%);
-  --hx-color-gray-700: hsl(145 30% 22%);
-  --hx-color-gray-800: hsl(145 40% 15%);
-  --hx-color-gray-900: hsl(145 54% 9%);
-
-  --hx-color-neutral-50: hsl(145 22% 94%);
-  --hx-color-neutral-200: hsl(145 20% 85%);
-  --hx-color-neutral-300: hsl(145 16% 75%);
-  --hx-color-neutral-400: hsl(145 12% 60%);
-  --hx-color-neutral-500: hsl(145 18% 36%);
-  --hx-color-neutral-600: hsl(145 20% 32%);
-  --hx-color-neutral-700: hsl(145 30% 22%);
-  --hx-color-neutral-800: hsl(145 40% 15%);
-  --hx-color-neutral-900: hsl(145 54% 9%);
-}
-
-.dark {
-  --primary-hue: 45deg;
-  --primary-saturation: 62%;
-  --primary-lightness: 60%;
-
-  --valeon-bg: hsl(145 12% 10%);
-  --valeon-accent: hsl(45 62% 60%);
-  --hx-color-dark: var(--valeon-bg);
-
-  /* the scale keeps its meaning (100 light … 900 dark) so the theme's dark: classes still read */
-  --hx-color-gray-50: hsl(47 18% 93%);
-  --hx-color-gray-100: hsl(47 18% 87%);
-  --hx-color-gray-200: hsl(47 12% 80%);
-  --hx-color-gray-300: hsl(145 6% 70%);
-  --hx-color-gray-400: hsl(145 8% 64%);
-  --hx-color-gray-500: hsl(145 6% 55%);
-  --hx-color-gray-600: hsl(145 6% 40%);
-  --hx-color-gray-700: hsl(145 8% 26%);
-  --hx-color-gray-800: hsl(145 8% 20%);
-  --hx-color-gray-900: hsl(145 10% 13%);
-
-  --hx-color-neutral-50: hsl(47 18% 93%);
-  --hx-color-neutral-200: hsl(47 12% 80%);
-  --hx-color-neutral-300: hsl(145 6% 70%);
-  --hx-color-neutral-400: hsl(145 8% 64%);
-  --hx-color-neutral-500: hsl(145 6% 55%);
-  --hx-color-neutral-600: hsl(145 6% 40%);
-  --hx-color-neutral-700: hsl(145 8% 26%);
-  --hx-color-neutral-800: hsl(145 8% 20%);
-  --hx-color-neutral-900: hsl(145 10% 13%);
-}
-
-::selection {
-  background: color-mix(in srgb, var(--valeon-accent) 35%, transparent);
-}
-
-/* the theme hard-codes white/near-black fades above the sidebar's theme switch and the
-   table of contents' "Edit this page" footer; fade into the Valeon background instead */
-.hextra-sidebar-container [data-toggle-animation],
-.hextra-toc [class*="shadow-[0_-12px_16px"] {
-  box-shadow: 0 -12px 16px var(--valeon-bg);
-}
-@media (prefers-contrast: more) {
-  .hextra-toc [class*="shadow-[0_-12px_16px"] {
-    box-shadow: none;
-  }
-}
-
-/* Valeon's gold marks where you are: the open page in the sidebar */
-.hextra-sidebar-active-item {
-  box-shadow: inset 2px 0 0 var(--valeon-accent);
-}
+/* object0.dev: Hextra's own palette (its primary is the blue of object0's logo), plus the homepage,
+   the navbar's version badge and the footer. Text colours are Hextra's grey scale (gray-600 on
+   white and gray-400 on the dark background, both above 4.5:1); the filled buttons are the
+   primary hue at 38% lightness, where white text stays above 4.5:1 in both modes (Hextra's dark
+   mode moves the hue from 212 to 204).
+   Rules for the same element run from low to high specificity (Biome's noDescendingSpecificity). */
 
 /* on a phone, wide tables and long code lines scroll inside their block instead of widening the page */
 .content table {
@@ -103,9 +16,22 @@
   max-width: 100%;
 }
 
-/* ---- homepage (home/_index.md) and footer (layouts/_partials/custom/footer.html) ----
-   Rules for the same element run from low to high specificity (Biome's noDescendingSpecificity). */
+/* ---- navbar: the latest release's version (layouts/_partials/navbar-title.html) ---- */
+.o0-version {
+  margin-left: 0.25rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  color: #fff;
+  background: hsl(var(--primary-hue) var(--primary-saturation) 38%);
+}
+.o0-version:hover {
+  background: hsl(var(--primary-hue) var(--primary-saturation) 30%);
+}
 
+/* ---- homepage (home/_index.md, layouts/_shortcodes/downloads.html) ---- */
 .o0-home {
   width: 100%;
   max-width: 72rem;
@@ -113,16 +39,22 @@
 }
 .o0-hero {
   max-width: 48rem;
+  margin-inline: auto;
+  text-align: center;
+}
+.o0-hero-logo {
+  display: block;
+  margin: 0 auto 1.5rem;
+}
+.o0-zero {
+  color: hsl(var(--primary-hue) var(--primary-saturation) 45%);
 }
 .o0-hero-lead {
   margin-top: 1rem;
 }
-.o0-install {
-  margin-top: 1.5rem;
-  max-width: 32rem;
-}
-.o0-install pre {
-  overflow-x: auto;
+.o0-hero-providers {
+  margin-top: 0.75rem;
+  color: var(--hx-color-gray-600);
 }
 /* Goldmark wraps the two hero buttons in one <p> */
 .o0-ctas {
@@ -131,19 +63,142 @@
 .o0-ctas p {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 0.75rem;
 }
+.o0-badges,
+.o0-providers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  color: var(--hx-color-gray-600);
+}
+.o0-providers {
+  justify-content: flex-start;
+  gap: 0.75rem;
+  margin-top: 0;
+  font-size: 1rem;
+}
+.o0-providers li {
+  padding: 0.75rem 1.25rem;
+  border: 1px solid var(--hx-color-gray-200);
+  border-radius: 1rem;
+  font-weight: 500;
+  color: var(--hx-color-gray-900);
+}
 .o0-section {
-  margin-top: 4rem;
+  margin-top: 5rem;
+  scroll-margin-top: calc(var(--hextra-navbar-height) + 1rem);
 }
 .o0-section-lead {
   margin: 0.25rem 0 1.5rem;
   max-width: 48rem;
   color: var(--hx-color-gray-600);
 }
-.o0-docs-cta {
-  margin-top: 4rem;
+
+/* Downloads */
+.o0-downloads {
+  display: grid;
+  gap: 1.5rem;
 }
+@media (min-width: 768px) {
+  .o0-downloads {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.o0-platform,
+.o0-aur {
+  padding: 1.5rem;
+  border: 1px solid var(--hx-color-gray-200);
+  border-radius: 1.5rem;
+}
+.o0-platform h3,
+.o0-aur h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.o0-platform-sub {
+  margin-bottom: 1.25rem;
+  font-size: 0.875rem;
+  color: var(--hx-color-gray-600);
+}
+.o0-kind {
+  margin-top: 1rem;
+}
+.o0-kind-label {
+  margin-bottom: 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--hx-color-gray-600);
+}
+.o0-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.o0-dl {
+  display: block;
+  padding: 0.45rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: center;
+  color: #fff;
+  background: hsl(var(--primary-hue) var(--primary-saturation) 38%);
+}
+.o0-dl:hover {
+  background: hsl(var(--primary-hue) var(--primary-saturation) 30%);
+}
+.o0-aur {
+  margin-top: 1.5rem;
+}
+.o0-aur-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.o0-aur p {
+  font-size: 0.875rem;
+  color: var(--hx-color-gray-600);
+}
+.o0-aur-commands {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+@media (min-width: 768px) {
+  .o0-aur-commands {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.o0-aur-commands code {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--hx-color-gray-200);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+}
+.o0-source {
+  margin-top: 1.5rem;
+  font-size: 0.875rem;
+  text-align: center;
+  color: var(--hx-color-gray-600);
+}
+.o0-source a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---- footer (layouts/_partials/custom/footer.html) ---- */
 .o0-footer {
   padding: 2rem 0;
   font-size: 0.875rem;
@@ -151,74 +206,52 @@
 .o0-footer-commits {
   font-size: 0.75rem;
 }
-.o0-footer-valeon {
+.o0-footer-copyright {
   margin-top: 0.5rem;
-  font-weight: 600;
-}
-
-/* card text a step darker than the theme's gray-500, as body text */
-.hextra-feature-card p,
-.o0-docs-cta p {
-  color: var(--hx-color-gray-600);
-}
-.dark .o0-section-lead,
-.dark .o0-docs-cta p {
-  color: var(--hx-color-gray-300);
-}
-.dark .hextra-feature-card p {
-  color: var(--hx-color-gray-400);
-}
-
-/* inline code in the cards */
-.hextra-feature-card code {
-  font-size: 0.85em;
-  padding: 0.05em 0.3em;
-  border-radius: 0.25rem;
-  background: color-mix(in srgb, var(--hx-color-gray-300) 35%, transparent);
-}
-.dark .hextra-feature-card code {
-  background: color-mix(in srgb, var(--hx-color-gray-700) 60%, transparent);
-}
-
-/* links. Use-case cards: the title is the link, so the text may hold links of its own */
-.o0-docs-cta a {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.o0-use-case h3 a {
-  color: inherit;
-  text-decoration: none;
-}
-.o0-use-case p a {
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 .o0-footer a:hover {
   text-decoration: underline;
 }
-.o0-use-case h3 a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.o0-use-case h3 a::after {
-  content: " →"; /* for browsers without alt text in content */
-  /* biome-ignore lint/suspicious/noDuplicateProperties: the line above is this one's fallback */
-  content: " →" / "";
-  color: var(--valeon-accent);
-}
-.o0-use-case:has(h3 a:hover) {
-  border-color: var(--valeon-accent);
-}
 
-/* the second call to action, outlined instead of filled (unlayered, so it beats the theme's utilities) */
+/* the outlined buttons: the second hero button, and the standalone and AUR links (unlayered, so
+   they beat the theme's utilities) */
+.o0-dl-outline,
 .o0-ctas p > :last-child {
   background: transparent;
   color: inherit;
   box-shadow: inset 0 0 0 1px var(--hx-color-gray-300);
 }
-.dark .o0-ctas p > :last-child {
-  box-shadow: inset 0 0 0 1px var(--hx-color-gray-700);
-}
+.o0-dl-outline:hover,
 .o0-ctas p > :last-child:hover {
-  box-shadow: inset 0 0 0 1px var(--valeon-accent);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px
+    hsl(var(--primary-hue) var(--primary-saturation) 45%);
+}
+
+/* dark mode */
+.dark .o0-hero-providers,
+.dark .o0-badges,
+.dark .o0-providers,
+.dark .o0-section-lead,
+.dark .o0-platform-sub,
+.dark .o0-kind-label,
+.dark .o0-aur p,
+.dark .o0-source {
+  color: var(--hx-color-gray-400);
+}
+.dark .o0-zero {
+  color: hsl(var(--primary-hue) var(--primary-saturation) 60%);
+}
+.dark .o0-providers li {
+  color: var(--hx-color-gray-100);
+}
+.dark .o0-providers li,
+.dark .o0-platform,
+.dark .o0-aur,
+.dark .o0-aur-commands code {
+  border-color: var(--hx-color-neutral-800);
+}
+.dark .o0-dl-outline,
+.dark .o0-ctas p > :last-child {
+  box-shadow: inset 0 0 0 1px var(--hx-color-neutral-700);
 }

@@ -1,0 +1,47 @@
+{{- /*
+The homepage's Downloads: a card per platform with its installers and standalone builds, then
+the AUR package and a link to the source. The links in the HTML are the fallback ("View release
+assets", the latest release's page), which is what a visitor without JavaScript gets;
+assets/js/site.ts replaces them in the browser with the latest release's files, from the GitHub
+API (assets/js/downloads.ts has the rules). No visitor-platform detection: every visitor sees
+the three cards.
+
+@example {{< downloads >}}
+*/ -}}
+{{- $fallback := "https://github.com/sayedhfatimi/object0/releases/latest" -}}
+{{- $platforms := slice
+  (dict "key" "macOS" "subtitle" "Apple Silicon + Intel")
+  (dict "key" "Linux" "subtitle" "x86_64")
+  (dict "key" "Windows" "subtitle" "x86_64")
+-}}
+<div id="o0-downloads" class="o0-downloads not-prose">
+  {{- range $platforms }}
+  <div class="o0-platform" data-platform="{{ .key }}">
+    <h3>{{ .key }}</h3>
+    <p class="o0-platform-sub">{{ .subtitle }}</p>
+    {{- range slice (dict "kind" "installers" "label" "Installers") (dict "kind" "standalone" "label" "Standalone") }}
+    <div class="o0-kind">
+      <p class="o0-kind-label">{{ .label }}</p>
+      <div class="o0-links o0-links-{{ .kind }}" data-kind="{{ .kind }}">
+        <a class="o0-dl" href="{{ $fallback }}" target="_blank" rel="noopener noreferrer">View release assets</a>
+      </div>
+    </div>
+    {{- end }}
+  </div>
+  {{- end }}
+</div>
+<div class="o0-aur not-prose">
+  <div class="o0-aur-head">
+    <div>
+      <p class="o0-kind-label">Arch Linux</p>
+      <h3>Install from the AUR</h3>
+    </div>
+    <a class="o0-dl o0-dl-outline" href="https://aur.archlinux.org/packages/object0-bin" target="_blank" rel="noopener noreferrer">object0-bin</a>
+  </div>
+  <p>Use your preferred AUR helper:</p>
+  <div class="o0-aur-commands">
+    <code>yay -S object0-bin</code>
+    <code>paru -S object0-bin</code>
+  </div>
+</div>
+<p class="o0-source">Or build from source: <a href="https://github.com/sayedhfatimi/object0" target="_blank" rel="noopener noreferrer">github.com/sayedhfatimi/object0</a></p>

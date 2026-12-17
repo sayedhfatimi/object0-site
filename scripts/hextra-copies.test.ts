@@ -18,6 +18,12 @@ const COPIES: Record<string, { theme: string; replaces: string[] }> = {
     replaces: ["{{ .Site.Title -}}"],
   },
   "_partials/toc.html": { theme: "_partials/toc.html", replaces: [] },
+  "_partials/navbar-title.html": {
+    theme: "_partials/navbar-title.html",
+    replaces: [
+      `<a class="hx:flex hx:items-center hx:hover:opacity-75 hx:ltr:mr-auto hx:rtl:ml-auto" href="{{ $logoLink }}">`,
+    ],
+  },
   "single.html": {
     theme: "docs/single.html",
     replaces: [

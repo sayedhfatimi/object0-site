@@ -1,8 +1,15 @@
-{{- /* The footer on every page: which object0 release these docs are for (data/build.json,
-       written by prepare-content.sh), when they were built, and from which commits; then the docs
-       for AI assistants (llms.txt, llms-full.txt), linked so AI browsers can find them. */ -}}
-{{- with hugo.Data.build -}}
+{{- /* The footer on every page: object0's links and copyright (as on the old site), which object0
+       release these docs are for (data/build.json, written by prepare-content.sh), when they were
+       built and from which commits, then the docs for AI assistants (llms.txt, llms-full.txt),
+       linked so AI browsers can find them. */ -}}
 <div class="o0-footer">
+  <p class="o0-footer-links">
+    <a href="https://github.com/sayedhfatimi/object0" target="_blank" rel="noreferrer">GitHub</a>
+    · <a href="https://github.com/sayedhfatimi/object0/releases" target="_blank" rel="noreferrer">Releases</a>
+    · <a href="https://github.com/sayedhfatimi/object0/issues" target="_blank" rel="noreferrer">Issues</a>
+    · <a href="https://github.com/sayedhfatimi/object0/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT License</a>
+  </p>
+  {{- with hugo.Data.build }}
   <p>
     <a href="https://github.com/sayedhfatimi/object0/tree/{{ .ref }}" target="_blank" rel="noreferrer">Docs for v{{ .version }}</a>
     · built {{ .builtAt }}
@@ -11,7 +18,7 @@
       · site <code>{{ substr .siteCommit 0 7 }}</code>
     </small>
   </p>
+  {{- end }}
   <p><small class="o0-footer-commits">For AI assistants: <a href="/llms.txt">llms.txt</a> · <a href="/llms-full.txt">llms-full.txt</a></small></p>
-  <p class="o0-footer-valeon">A Valeon project</p>
+  <p class="o0-footer-copyright">© {{ now.Year }} Sayed Hamid Fatimi</p>
 </div>
-{{- end -}}

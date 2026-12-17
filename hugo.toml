@@ -89,7 +89,7 @@ timeout = "120s"
     displayLogo = true
     width = "wide"
     [params.navbar.logo]
-      path = "brand/logo.png"
+      path = "brand/icon-512.png"
       width = 32
       height = 32
   [params.page]
