@@ -6,6 +6,8 @@
 # after). A preview is not private: anyone with PREVIEW_URL can read it
 # (noindex keeps it out of search), so a preview of main shows unreleased docs to whoever has
 # the address.
+# Runs in the `production` environment, the only home of CLOUDFLARE_API_TOKEN: dispatch it from
+# master (any object0 ref can be built from there).
 # The build is told its address (PREVIEW_BASE_URL), so canonical and link-preview URLs, llms.txt
 # and the "Copy page" markdown fetches stay on the preview, and every response carries
 # `X-Robots-Tag: noindex`. No analytics (HUGO_ANALYTICS unset): previews stay out of the site's
@@ -29,6 +31,9 @@ concurrency:
 
 jobs:
   preview:
+    # CLOUDFLARE_API_TOKEN lives only in the production environment (deployment branches: master),
+    # so a preview runs from master; its `ref` input picks the object0 ref, not this repo's
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
