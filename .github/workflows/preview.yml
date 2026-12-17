@@ -1,20 +1,21 @@
 # Builds the site from any object0 branch or tag and uploads it as a Worker version with the
 # preview alias "docs", served at PREVIEW_URL (a workers.dev Version URL). It never runs
 # `wrangler deploy`, so the live site is untouched. `versions upload` needs the Worker to exist
-# first: deploy.yml can't create it before object0 is on npm, so before 0.1.0 it was created
-# once by hand (a placeholder, with no domain or route and workers_dev off). A preview is not
-# private: anyone with PREVIEW_URL can read it (noindex keeps it out of search), so a preview of
-# main shows unreleased docs to whoever has the address.
+# first: the first deploy.yml run that deploys (the push that merges this site, once object0
+# v2.0.0 is out) creates it. A preview is not private: anyone with PREVIEW_URL can read it
+# (noindex keeps it out of search), so a preview of main shows unreleased docs to whoever has
+# the address.
 # The build is told its address (PREVIEW_BASE_URL), so canonical and link-preview URLs, llms.txt
 # and the "Copy page" markdown fetches stay on the preview, and every response carries
-# `X-Robots-Tag: noindex`. No analytics beacon: previews stay out of the site's numbers.
+# `X-Robots-Tag: noindex`. No analytics (HUGO_ANALYTICS unset): previews stay out of the site's
+# numbers.
 name: preview
 
 on:
   workflow_dispatch:
     inputs:
       ref:
-        description: object0 branch or tag to build (for example main or v0.1.0)
+        description: object0 branch or tag to build (for example main or v2.0.0)
         required: true
         type: string
 
