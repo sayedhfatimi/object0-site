@@ -1,14 +1,18 @@
-# Builds the site from the object0 tag v<npm latest> and deploys it to the Worker
-# (wrangler.jsonc). Production builds only from that tag, never from main: when npm can't be read,
-# or the tag doesn't exist, the run fails and the live site stays as it is. Started by:
+# Builds the site from object0's latest GitHub release tag and deploys it to the Worker
+# (wrangler.jsonc). Production builds only from that tag, never from main: when the releases API
+# can't be read, or the tag doesn't exist, the run fails and the live site stays as it is.
+# Started by:
 #   - schedule, every 15 minutes: deploys only when the repository variable AUTO_DEPLOY is 'true'
-#     and https://object0.dev/version.txt isn't already the npm version (anything else there,
-#     a 404 or another page before cutover, means "deploy");
-#   - pushes to main (theme, template and script changes) and workflow_dispatch: always deploy.
-# Until object0 is on npm (resolve-version.sh exits 3: a 404, or the 0.0.0-stage holding
-# version), a run deploys nothing and ends green, with "not on npm yet" in the job summary and a
-# warning. The first deploy is of v0.1.0.
-# Secrets: CLOUDFLARE_API_TOKEN, CF_BEACON_TOKEN. Variables: CLOUDFLARE_ACCOUNT_ID, AUTO_DEPLOY.
+#     and https://object0.dev/version.txt isn't already the release's version (anything else
+#     there, a 404 or another page before cutover, means "deploy"). This is how a new object0
+#     release reaches the site without a push here;
+#   - pushes to master (theme, template, homepage and script changes) and workflow_dispatch:
+#     always deploy.
+# While object0's latest release is below v2.0.0, the first with docs/ (resolve-version.sh exits
+# 3), a run deploys nothing and ends green, with "no docs release yet" in the job summary and a
+# warning. The first deploy is of v2.0.0.
+# Secret: CLOUDFLARE_API_TOKEN. Variables: CLOUDFLARE_ACCOUNT_ID, AUTO_DEPLOY. The build sets
+# HUGO_ANALYTICS=true, so only production pages load the Rybbit analytics.
 # AUTO_DEPLOY stays unset until object0.dev serves this Worker: before that the apex never
 # returns the new version.txt, so every scheduled run would redeploy. GitHub disables scheduled
 # workflows in a public repo after 60 days without repository activity; re-enable it in Actions.
@@ -18,7 +22,7 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   push:
-    branches: [main]
+    branches: [master]
   workflow_dispatch:
 
 permissions:
@@ -26,8 +30,8 @@ permissions:
 
 jobs:
   # Decides whether to deploy, and which tag. A scheduled run with auto-deploy off stops here,
-  # before touching npm, and so does any run while object0 is not on npm; each says so in
-  # the job summary.
+  # before reading the releases API, and so does any run while object0 has no release with docs;
+  # each says so in the job summary.
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -47,7 +51,7 @@ jobs:
             {
               echo "### Skipped: auto-deploy is off"
               echo "The repository variable \`AUTO_DEPLOY\` is not \`true\`, so scheduled runs don't deploy."
-              echo "Push to main or run this workflow by hand to deploy."
+              echo "Push to master or run this workflow by hand to deploy."
             } >> "$GITHUB_STEP_SUMMARY"
             echo "auto-deploy is off (AUTO_DEPLOY is not 'true'); nothing to do"
           else
@@ -60,28 +64,32 @@ jobs:
         with:
           persist-credentials: false
 
-      # resolve-version.sh: 0 = the tag to build; 3 = not on npm yet (skip, green); anything else
-      # (registry error, no tag) fails the run.
-      - name: Resolve the npm latest tag
+      # resolve-version.sh: 0 = the tag to build; 3 = no release with docs yet (skip, green);
+      # anything else (releases API error, no tag) fails the run.
+      - name: Resolve the latest release's tag
         id: version
         if: steps.switch.outputs.on == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set +e; tag=$(scripts/resolve-version.sh); rc=$?; set -e
           if [ "$rc" = 3 ]; then
             echo "published=false" >> "$GITHUB_OUTPUT"
             {
-              echo "### Skipped: object0 is not on npm yet"
-              echo "npm has no released \`@sayedhfatimi/object0\` (a 404, or the \`0.0.0-stage\` holding version), so there is no tag to build, and production never builds \`main\`."
-              echo "The first deploy comes from \`v0.1.0\` once it is npm's \`latest\`."
+              echo "### Skipped: no docs release yet"
+              echo "object0's latest GitHub release is below \`v2.0.0\`, the first with \`docs/\`, so there is no tag to build, and production never builds \`main\`."
+              echo "The first deploy comes from \`v2.0.0\` once it is the latest release."
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "::warning::object0 is not on npm yet; nothing was deployed"
+            echo "::warning::object0 has no release with docs yet; nothing was deployed"
             exit 0
           fi
           if [ "$rc" != 0 ]; then exit "$rc"; fi
-          echo "published=true" >> "$GITHUB_OUTPUT"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
-          echo "npm latest: $tag (the tag exists)"
+          {
+            echo "published=true"
+            echo "tag=$tag"
+            echo "version=${tag#v}"
+          } >> "$GITHUB_OUTPUT"
+          echo "latest release: $tag (the tag exists)"
 
       - name: Compare with the live site (scheduled runs)
         id: decide
@@ -93,19 +101,19 @@ jobs:
         run: |
           if [ "$PUBLISHED" != true ]; then
             echo "deploy=false" >> "$GITHUB_OUTPUT"
-            echo "object0 is not on npm yet; nothing to deploy"
+            echo "object0 has no release with docs yet; nothing to deploy"
             exit 0
           fi
           deploy=true
           if [ "$EVENT" = schedule ]; then
-            # version.txt holds the bare version (0.1.0). A failed fetch, a 404 or someone else's
+            # version.txt holds the bare version (2.0.0). A failed fetch, a 404 or someone else's
             # page all read as "not this version", so they deploy.
             live=$(curl -fsS --max-time 20 https://object0.dev/version.txt 2>/dev/null | head -c 64 | tr -d '[:space:]' || true)
             if [ "$live" = "$VERSION" ]; then
               deploy=false
               echo "### Skipped: object0.dev already serves $VERSION" >> "$GITHUB_STEP_SUMMARY"
             fi
-            echo "live version.txt: '${live:0:32}'; npm latest: $VERSION"
+            echo "live version.txt: '${live:0:32}'; latest release: $VERSION"
           fi
           echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
 
@@ -156,18 +164,20 @@ jobs:
         run: bun install --frozen-lockfile
 
       # refs/tags/…: exactly the tag; a branch of the same name never wins, and no tag fails here.
+      # HUGO_ANALYTICS: production pages load the Rybbit analytics; nothing else sets it.
       - name: Build from the tag
         env:
-          HUGO_CF_BEACON_TOKEN: ${{ secrets.CF_BEACON_TOKEN }}
+          HUGO_ANALYTICS: "true"
         run: O0_REF="refs/tags/$TAG" scripts/build.sh
 
       # build.sh writes public/version.txt from package.json at the tag; the check job compares the
-      # live copy with the npm version, so the two must be the same string.
+      # live copy with the tag's version, so the two must be the same string. A release whose
+      # version bump was missed fails here.
       - name: Check version.txt
         run: |
           built=$(cat public/version.txt)
           if [ "$built" != "$VERSION" ]; then
-            echo "::error::package.json at $TAG says '$built', npm latest is '$VERSION'"
+            echo "::error::package.json at $TAG says '$built', the tag says '$VERSION'"
             exit 1
           fi
           echo "public/version.txt: $built"

@@ -1,8 +1,9 @@
-# Checks every push and pull request: Biome, the tests (link checker, builds, resolve-version),
-# the Worker config (a wrangler dry run, no credentials), and a build of the tag production would
-# deploy now (v<npm latest>) through the link check. Until object0 is on npm (resolve-version.sh exits 3), that build is of
-# object0 main instead, with a notice; it switches to the tag by itself once there is one.
-# Any other resolve-version failure (registry error, no tag) fails the run.
+# Checks every push and pull request: Biome, the tests (link checker, downloads module, builds,
+# resolve-version), the Worker config (a wrangler dry run, no credentials), and a build of the tag
+# production would deploy now (object0's latest GitHub release) through the link check. While
+# that release is below v2.0.0, the first with docs/ (resolve-version.sh exits 3), the build is of
+# object0 main instead, with a notice; it switches to the tag by itself once v2.0.0 is out.
+# Any other resolve-version failure (releases API error, no tag) fails the run.
 name: ci
 
 on:
@@ -58,11 +59,15 @@ jobs:
       - name: Test
         run: bun test
 
+      # GITHUB_TOKEN: resolve-version.sh reads the releases API with it (the anonymous limit is
+      # shared by every job on the runner's address)
       - name: Build the tag production would deploy
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set +e; tag=$(scripts/resolve-version.sh); rc=$?; set -e
           if [ "$rc" = 0 ]; then O0_REF="refs/tags/$tag" scripts/build.sh
-          elif [ "$rc" = 3 ]; then echo "::notice::object0 is not on npm yet; building main"; O0_REF=main scripts/build.sh
+          elif [ "$rc" = 3 ]; then echo "::notice::object0 has no release with docs yet (below v2.0.0); building main"; O0_REF=main scripts/build.sh
           else exit "$rc"; fi
 
       - name: Check links
