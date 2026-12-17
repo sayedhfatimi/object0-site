@@ -145,15 +145,15 @@ describe("deploy.yml's switch step", () => {
 });
 
 describe("the Cloudflare token", () => {
-  // The token lives only in the `production` environment, whose deployment branches are limited
-  // to master: a job outside it can't read the token, whatever its workflow file says. Every
+  // The token lives only in the `cloudflare-production` environment, whose deployment branches
+  // are limited to master: a job outside it can't read the token, whatever its workflow file says. Every
   // workflow file is scanned, for any way of reading the secret.
   // matched against JSON.stringify'd YAML, where a " in secrets["…"] is escaped as \"
   const READS_TOKEN = /secrets\s*(\.\s*|\[\s*\\?['"])CLOUDFLARE_API_TOKEN/;
   const dir = join(root, ".github/workflows");
   const files = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f));
 
-  test("is read only by jobs in the production environment, never at workflow level", () => {
+  test("is read only by jobs in the cloudflare-production environment, never at workflow level", () => {
     const users: string[] = [];
     for (const file of files) {
       const parsed = Bun.YAML.parse(readFileSync(join(dir, file), "utf8")) as {
@@ -170,7 +170,7 @@ describe("the Cloudflare token", () => {
         users.push(`${file}:${name}`);
         expect([`${file}:${name}`, job.environment]).toEqual([
           `${file}:${name}`,
-          "production",
+          "cloudflare-production",
         ]);
       }
     }
