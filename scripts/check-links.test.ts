@@ -225,7 +225,9 @@ describe("build", () => {
         `<a href="https://github.com/sayedhfatimi/object0/issues" target="_blank" rel="noreferrer">Issues</a>`,
       );
       expect(home).toMatch(/© \d{4} Sayed Hamid Fatimi/);
-      expect(home).not.toContain("Valeon");
+      expect(home).toContain(
+        `<p class="o0-footer-valeon">A Valeon project</p>`,
+      );
 
       // the homepage: the old landing's sections, the Downloads cards with their no-JavaScript
       // links, the AUR card, and the script that fills the cards and the navbar badge

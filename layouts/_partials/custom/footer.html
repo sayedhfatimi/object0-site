@@ -1,7 +1,7 @@
 {{- /* The footer on every page: object0's links and copyright (as on the old site), which object0
        release these docs are for (data/build.json, written by prepare-content.sh), when they were
        built and from which commits, then the docs for AI assistants (llms.txt, llms-full.txt),
-       linked so AI browsers can find them. */ -}}
+       linked so AI browsers can find them; the Valeon byline. */ -}}
 <div class="o0-footer">
   <p class="o0-footer-links">
     <a href="https://github.com/sayedhfatimi/object0" target="_blank" rel="noreferrer">GitHub</a>
@@ -20,5 +20,6 @@
   </p>
   {{- end }}
   <p><small class="o0-footer-commits">For AI assistants: <a href="/llms.txt">llms.txt</a> · <a href="/llms-full.txt">llms-full.txt</a></small></p>
+  <p class="o0-footer-valeon">A Valeon project</p>
   <p class="o0-footer-copyright">© {{ now.Year }} Sayed Hamid Fatimi</p>
 </div>
